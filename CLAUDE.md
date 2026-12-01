@@ -39,3 +39,6 @@ páginas) e as páginas de `guia/`, uma por assunto; função nova entra na pág
   `.R`, converter de volta e conferir com `R CMD check` ("code files for non-ASCII characters").
 - **Autor e mantenedor: Marlon Amaral <marlonsouzapro@outlook.com>.** Nunca deduzir nome de e-mail.
 - **Sem emoji em arquivo-fonte**, nem em comentário.
+- **Produção só nos documentos de `DOCUMENTOS_EM_PRODUCAO`** (`R/sefaz.R`; a NF-e desde 01/12/2026), e sempre com as
+  duas coisas juntas: `ambiente = "producao"` e o `tpAmb` 1 no XML. Liberar outro documento = endereços de produção
+  na `ferramentas/gerar_servicos_sefaz.R`, um documento de verdade autorizado e cancelado em produção, e o aviso #21.

@@ -40,7 +40,7 @@ SITUACOES_DO_MDFE_AUTORIZADO = c(100L)
 #' }
 #' @export
 sefaz_mdfe_autorizar = function(xml, certificado, senha, ambiente = "homologacao") {
-  conferir_ambiente(ambiente)
+  conferir_ambiente(ambiente, "MDF-e")
   exigir_pacotes(c("httr2", "curl", "openssl"))
   conferir_certificado(certificado, senha)
   lido = ler_o_mdfe_para_autorizar(xml, ambiente, certificado, senha)
@@ -193,7 +193,7 @@ completar_autorizacao_do_mdfe = function(linha, resposta_lida, texto_do_manifest
 #' @export
 sefaz_mdfe_encerrar = function(chave, protocolo, uf, municipio, data = Sys.Date(), certificado, senha,
                                ambiente = "homologacao") {
-  conferir_ambiente(ambiente)
+  conferir_ambiente(ambiente, "MDF-e")
   conferir_protocolo_do_mdfe(protocolo)
   if (length(uf) != 1 || is.na(uf) || !(uf %in% c(names(CODIGO_DA_UF), "EX"))) {
     stop("Informe a UF do encerramento pela sigla (\"EX\" para o exterior).", call. = FALSE)
@@ -217,7 +217,7 @@ sefaz_mdfe_encerrar = function(chave, protocolo, uf, municipio, data = Sys.Date(
 #'   (10/11/2026): cada nova inclusão no mesmo MDF-e leva a sequência seguinte.
 #' @export
 sefaz_mdfe_incluir_condutor = function(chave, nome, cpf, sequencia = 1, certificado, senha, ambiente = "homologacao") {
-  conferir_ambiente(ambiente)
+  conferir_ambiente(ambiente, "MDF-e")
   conferir_texto_do_evento(nome, "nome", 2, 60)
   if (length(cpf) != 1 || is.na(cpf) || !cpf_confere(cpf)) {
     stop("Informe o CPF do condutor (11 n\u00fameros, com o d\u00edgito certo).", call. = FALSE)
@@ -238,7 +238,7 @@ sefaz_mdfe_incluir_condutor = function(chave, nome, cpf, sequencia = 1, certific
 sefaz_mdfe_incluir_dfe = function(chave, protocolo, municipio_carregamento, nome_carregamento, chaves_nfe,
                                   municipios_descarregamento, nomes_descarregamento, sequencia = 1, certificado, senha,
                                   ambiente = "homologacao") {
-  conferir_ambiente(ambiente)
+  conferir_ambiente(ambiente, "MDF-e")
   conferir_protocolo_do_mdfe(protocolo)
   conferir_municipio_do_evento(municipio_carregamento, "do carregamento")
   conferir_texto_do_evento(nome_carregamento, "o nome do munic\u00edpio do carregamento", 2, 60)
@@ -282,7 +282,7 @@ sefaz_mdfe_incluir_dfe = function(chave, protocolo, municipio_carregamento, nome
 #'   pela SEFAZ, que responde com o motivo.
 #' @export
 sefaz_mdfe_cancelar = function(chave, protocolo, justificativa, certificado, senha, ambiente = "homologacao") {
-  conferir_ambiente(ambiente)
+  conferir_ambiente(ambiente, "MDF-e")
   conferir_protocolo_do_mdfe(protocolo)
   conferir_texto_do_evento(justificativa, "a justificativa", 15, 255)
   detalhe = paste0("<evCancMDFe><descEvento>Cancelamento</descEvento><nProt>", protocolo, "</nProt><xJust>",

@@ -24,7 +24,8 @@ arquivo ou o próprio texto do XML, um por nota.}
 \item{senha}{A senha do certificado. Não escreva no script: leia de uma
 variável de ambiente com \code{\link[=Sys.getenv]{Sys.getenv()}}.}
 
-\item{ambiente}{\code{"homologacao"}, o único liberado por enquanto.}
+\item{ambiente}{\code{"homologacao"} (o padrão) ou \code{"producao"}; a produção,
+por enquanto, só na NF-e (modelo 55).}
 }
 \value{
 Um \code{data.frame} com uma linha por nota: \code{chave}, \code{modelo}, \code{uf},
@@ -53,8 +54,10 @@ a NFC-e com o \code{tpEmis} da SVC são recusadas antes do envio. A consulta
 da SVC também vão à SVC: logo depois da autorização, a SEFAZ da UF ainda não
 a conhece (rejeição 494, "chave de acesso inexistente", na homologação).
 
-Por enquanto o RNFe só fala com o ambiente de \strong{homologação}: a nota tem
-de vir com \code{tpAmb} 2, e a de produção é recusada antes de qualquer conexão.
+Em produção (\code{ambiente = "producao"}) vai só a NF-e (modelo 55), e a nota
+tem de vir com \code{tpAmb} 1; na homologação, com \code{tpAmb} 2. A nota de um
+ambiente mandada ao outro é recusada antes de qualquer conexão, e a NFC-e em
+produção também, por enquanto.
 A conexão é a mesma do \code{\link[=sefaz_status]{sefaz_status()}}.
 }
 \examples{

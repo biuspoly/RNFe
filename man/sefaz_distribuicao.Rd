@@ -50,7 +50,8 @@ informado, \code{ultimo_nsu} não é usado.}
 informada, \code{ultimo_nsu} e \code{nsu} não são usados. Só na NF-e: o pedido do
 CT-e não tem busca pela chave.}
 
-\item{ambiente}{\code{"homologacao"}, o único liberado por enquanto.}
+\item{ambiente}{\code{"homologacao"} (o padrão) ou \code{"producao"}; a produção,
+por enquanto, só na NF-e (modelo 55).}
 
 \item{distribuicao}{\code{"NF-e"} (o padrão) ou \code{"CT-e"} (que traz também o CT-e
 OS e a GTV-e).}
@@ -114,7 +115,8 @@ dígitos); outra raiz volta 593. No CT-e, para quem só está no \code{autXML}, 
 SEFAZ troca as chaves das NF-e e CT-e citados no documento por 44 noves
 (sigilo fiscal, NT 2015.002).
 
-Por enquanto só o ambiente de \strong{homologação}; a produção é recusada. A
+Na produção, só a distribuição da NF-e; a do CT-e, por enquanto, só na
+homologação. A
 conexão é a mesma do \code{\link[=sefaz_status]{sefaz_status()}}.
 }
 \examples{

@@ -71,7 +71,7 @@ TIPOS_DO_CTE_SIMPLIFICADO = c("5", "6")
 #' @export
 cte_montar = function(cte, documento = NULL, manter_vazios = FALSE, ambiente = "homologacao", contingencia = FALSE,
                       tipo_contingencia = NULL, justificativa = NULL) {
-  conferir_ambiente(ambiente)
+  conferir_ambiente(ambiente, "CT-e")
   conferir_manter_vazios(manter_vazios)
   conferir_a_lista_do_documento(cte, "o CT-e", "do infCte (ide, emit, rem, dest, vPrest, imp, infCTeNorm...)", "infCte")
   documento = documento_do_cte(cte, documento)

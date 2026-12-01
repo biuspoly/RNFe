@@ -83,7 +83,7 @@ CODIGOS_DE_NENHUM_DOCUMENTO = c("E2220", "E2230", "E2240")
 #' }
 #' @export
 nfse_situacao = function(chaves, certificado, senha, ambiente = "homologacao") {
-  conferir_ambiente(ambiente)
+  conferir_ambiente(ambiente, "NFS-e")
   exigir_pacotes(c("httr2", "curl", "openssl", "jsonlite"))
   conferir_certificado(certificado, senha)
   enderecos = ENDERECOS_DA_NFSE_NACIONAL[ENDERECOS_DA_NFSE_NACIONAL$ambiente == ambiente, ]
@@ -179,7 +179,7 @@ nfse_situacao = function(chaves, certificado, senha, ambiente = "homologacao") {
 #' }
 #' @export
 nfse_situacao_da_dps = function(dps, certificado, senha, ambiente = "homologacao") {
-  conferir_ambiente(ambiente)
+  conferir_ambiente(ambiente, "NFS-e")
   exigir_pacotes(c("httr2", "curl", "openssl", "jsonlite"))
   identificadores = identificadores_das_dps(dps)
   conferir_certificado(certificado, senha)
@@ -453,7 +453,7 @@ completar_situacao_da_nfse = function(linha, resposta_lida, ambiente) {
 #' }
 #' @export
 nfse_distribuicao = function(documento, certificado, senha, ultimo_nsu = 0, ambiente = "homologacao") {
-  conferir_ambiente(ambiente)
+  conferir_ambiente(ambiente, "NFS-e")
   documento = toupper(gsub("[^0-9A-Za-z]", "", as.character(documento)))
   if (length(documento) != 1 || is.na(documento) || !grepl("^([0-9A-Z]{12}[0-9]{2}|[0-9]{11})$", documento)) {
     stop("Informe um CNPJ (14 posi\u00e7\u00f5es) ou um CPF (11 d\u00edgitos) em `documento`.", call. = FALSE)

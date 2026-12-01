@@ -1,12 +1,18 @@
 # A conversa com os serviços web da SEFAZ (NF-e, NFC-e, CT-e e MDF-e): o envelope SOAP 1.2, o certificado de cliente e
 # o endereço de cada serviço, tirado das Relações de Serviços Web dos portais (as tabelas servicos_sefaz e
-# autorizadores_sefaz, geradas por ferramentas/gerar_tabelas.R). Por enquanto, só o ambiente de homologação.
+# autorizadores_sefaz, geradas por ferramentas/gerar_servicos_sefaz.R).
+# A produção, só nos documentos de DOCUMENTOS_EM_PRODUCAO.
 
 #' @include chave.R certificado.R ler_xml.R
 NULL
 
-# O código de cada ambiente liberado (tpAmb). A produção fica de fora até o usuário liberar (decisão de 29/10/2026).
-AMBIENTES_LIBERADOS = c(homologacao = 2L)
+# O código de cada ambiente (tpAmb).
+AMBIENTES_LIBERADOS = c(homologacao = 2L, producao = 1L)
+# Os documentos que já vão à produção; os outros, só à homologação, até cada um ser liberado (aviso #21 do GitHub). A
+# NF-e desde 01/12/2026, depois de uma NF-e de verdade autorizada e cancelada em produção pelo mesmo caminho (o endereço
+# da Relação de Serviços Web, o lote síncrono e o evento 110111). Produção pede as duas coisas: ambiente = "producao"
+# no argumento e tpAmb 1 no XML.
+DOCUMENTOS_EM_PRODUCAO = c("NF-e")
 NAMESPACE_DA_NFE = "http://www.portalfiscal.inf.br/nfe"
 TEMPO_LIMITE_DA_SEFAZ = 60
 
@@ -41,8 +47,9 @@ MDF-e     ; MDF-e ; MDFeConsulta         ; MDFeConsulta          ; mdfeConsultaM
 #' tempo médio de resposta e, quando a SEFAZ informa, a previsão de volta e uma
 #' observação.
 #'
-#' Por enquanto o RNFe só fala com o ambiente de **homologação** (testes, sem
-#' valor fiscal); o ambiente de produção é recusado.
+#' Na homologação (`ambiente = "homologacao"`, o padrão) os documentos são
+#' de teste, sem valor fiscal. A produção (`ambiente = "producao"`) vale, por
+#' enquanto, só para a NF-e; nos outros documentos é recusada antes de conectar.
 #'
 #' Cada UF é atendida pela própria SEFAZ ou por uma SEFAZ virtual, como diz a
 #' Relação de Serviços Web do portal de cada documento: na NF-e, a SVRS ou a
@@ -74,7 +81,8 @@ MDF-e     ; MDF-e ; MDFeConsulta         ; MDFeConsulta          ; mdfeConsultaM
 #' @param certificado O caminho do certificado digital A1 (`.pfx` ou `.p12`).
 #' @param senha A senha do certificado. Não escreva no script: leia de uma
 #'   variável de ambiente com [Sys.getenv()].
-#' @param ambiente `"homologacao"`, o único liberado por enquanto.
+#' @param ambiente `"homologacao"` (o padrão) ou `"producao"`; a produção,
+#'   por enquanto, só na NF-e (modelo 55).
 #' @param documento `"NF-e"` (o padrão), `"NFC-e"`, `"CT-e"` ou `"MDF-e"`.
 #' @return Um `data.frame` com `uf`, `documento`, `autorizador` (a sigla da UF
 #'   ou da SEFAZ virtual), `ambiente`, `situacao` (o código de status, `cStat`),
@@ -96,7 +104,7 @@ MDF-e     ; MDF-e ; MDFeConsulta         ; MDFeConsulta          ; mdfeConsultaM
 #' }
 #' @export
 sefaz_status = function(ufs, certificado, senha, ambiente = "homologacao", documento = "NF-e") {
-  conferir_ambiente(ambiente)
+  conferir_ambiente(ambiente, documento)
   configuracao = configuracao_do_documento(STATUS_DE_CADA_DOCUMENTO, documento)
   exigir_pacotes(c("httr2", "curl", "openssl"))
   conferir_certificado(certificado, senha)
@@ -240,10 +248,10 @@ completar_status = function(linha, resposta_lida, ambiente) {
 #' fica em `problema`. A chave repetida vai à SEFAZ uma vez só, e as linhas
 #' dela saem iguais. Quando a SEFAZ responde de outro ambiente ou sobre outra
 #' chave, a linha fica só com o `problema`, sem o que essa resposta diz. Um
-#' evento que vem na resposta e não é lido também vai para `problema`. Por
-#' enquanto só o ambiente de **homologação**; a
-#' produção é recusada (por isso a chave de uma nota de verdade volta 217, "não
-#' consta": a homologação só tem as notas emitidas em teste). A conexão é a
+#' evento que vem na resposta e não é lido também vai para `problema`. Em
+#' produção, só a chave da NF-e (a dos outros modelos fica com o `problema`);
+#' na homologação, a chave de uma nota de verdade volta 217, "não consta":
+#' lá só estão as notas emitidas em teste. A conexão é a
 #' mesma do [sefaz_status()], com as mesmas exigências e o mesmo processo
 #' separado no Windows.
 #'
@@ -381,6 +389,11 @@ comeco_da_situacao = function(chave, ambiente) {
     linha$problema = paste0("o modelo ", partes_da_chave$modelo, " n\u00e3o \u00e9 consultado pelo RNFe")
     return(list(linha = linha, pedido = NULL))
   }
+  fora_da_producao = documento_fora_da_producao(partes_da_chave$documento, ambiente)
+  if (!is.na(fora_da_producao)) {
+    linha$problema = fora_da_producao
+    return(list(linha = linha, pedido = NULL))
+  }
   configuracao = as.list(CONSULTA_DE_CADA_DOCUMENTO[CONSULTA_DE_CADA_DOCUMENTO$documento == partes_da_chave$documento, ])
   servico = servico_da_uf(partes_da_chave$uf, configuracao$servico_da_lista, ambiente, configuracao$lista,
                           partes_da_chave$forma_emissao)
@@ -441,7 +454,8 @@ completar_situacao = function(linha, resposta_lida, ambiente, configuracao) {
 #' cada um. Um MDF-e aberto impede emitir outro para o mesmo veículo e a mesma
 #' UF de descarregamento.
 #'
-#' Por enquanto só o ambiente de **homologação**; a produção é recusada. A
+#' Só o ambiente de **homologação**, por enquanto: o MDF-e ainda não foi
+#' liberado em produção. A
 #' conexão é a mesma do [sefaz_status()].
 #'
 #' @param documento O CNPJ ou CPF do emitente dos MDF-e (em geral, o do
@@ -466,7 +480,7 @@ completar_situacao = function(linha, resposta_lida, ambiente, configuracao) {
 #' }
 #' @export
 sefaz_mdfe_nao_encerrados = function(documento, certificado, senha, ambiente = "homologacao") {
-  conferir_ambiente(ambiente)
+  conferir_ambiente(ambiente, "MDF-e")
   documento = toupper(gsub("[^0-9A-Za-z]", "", as.character(documento)))
   if (length(documento) != 1 || is.na(documento) || !grepl("^([0-9A-Z]{12}[0-9]{2}|[0-9]{11})$", documento)) {
     stop("Informe um CNPJ (14 posi\u00e7\u00f5es) ou um CPF (11 d\u00edgitos) em `documento`.", call. = FALSE)
@@ -570,7 +584,7 @@ FORMATO_DO_DOCUMENTO_CONSULTADO = c(CNPJ = "^[0-9A-Z]{12}[0-9]{2}$", CPF = "^[0-
 #' SEFAZ devolveu: um CNPJ pode ter mais de uma).
 #'
 #' Cada documento vai à SEFAZ que atende a UF (veja a seção "Em cada UF").
-#' Por enquanto só o ambiente de **homologação**; a produção é recusada. A
+#' Vale na homologação e na produção. A
 #' conexão é a mesma do [sefaz_status()].
 #'
 #' @section Em cada UF:
@@ -843,7 +857,8 @@ CT-e      ; CTeDistribuicaoDFe ; cteDistDFeInteresse ; cte     ; 1.00   ; NT 201
 #' SEFAZ troca as chaves das NF-e e CT-e citados no documento por 44 noves
 #' (sigilo fiscal, NT 2015.002).
 #'
-#' Por enquanto só o ambiente de **homologação**; a produção é recusada. A
+#' Na produção, só a distribuição da NF-e; a do CT-e, por enquanto, só na
+#' homologação. A
 #' conexão é a mesma do [sefaz_status()].
 #'
 #' @param documento O CNPJ ou CPF de quem pede (o interessado nos documentos),
@@ -905,7 +920,7 @@ CT-e      ; CTeDistribuicaoDFe ; cteDistDFeInteresse ; cte     ; 1.00   ; NT 201
 #' @export
 sefaz_distribuicao = function(documento, certificado, senha, ultimo_nsu = 0, nsu = NA, chave = NA,
                               ambiente = "homologacao", distribuicao = "NF-e", uf = NA) {
-  conferir_ambiente(ambiente)
+  conferir_ambiente(ambiente, distribuicao)
   configuracao = configuracao_do_documento(DISTRIBUICAO_DE_CADA_DOCUMENTO, distribuicao, "distribuicao")
   documento = toupper(gsub("[^0-9A-Za-z]", "", as.character(documento)))
   if (length(documento) != 1 || is.na(documento) || !grepl("^([0-9A-Z]{12}[0-9]{2}|[0-9]{11})$", documento)) {
@@ -1070,11 +1085,25 @@ texto_do_gzip_em_base64 = function(base64) {
   texto
 }
 
-conferir_ambiente = function(ambiente) {
+conferir_ambiente = function(ambiente, documentos = "NF-e") {
   if (length(ambiente) != 1 || is.na(ambiente) || !(ambiente %in% names(AMBIENTES_LIBERADOS))) {
-    stop("Por enquanto o RNFe s\u00f3 fala com o ambiente de homologa\u00e7\u00e3o da SEFAZ: use ambiente = \"homologacao\".",
-         call. = FALSE)
+    stop("Use ambiente = \"homologacao\" ou ambiente = \"producao\" (este, por enquanto, s\u00f3 na NF-e).", call. = FALSE)
   }
+  problema = documento_fora_da_producao(documentos, ambiente)
+  if (!is.na(problema)) {
+    stop(problema, ".", call. = FALSE)
+  }
+}
+
+# Por que este documento n\u00e3o vai a este ambiente (NA quando vai). Serve tamb\u00e9m \u00e0 confer\u00eancia de cada nota ou chave,
+# quando uma lista mistura modelos (a NF-e e a NFC-e na mesma autoriza\u00e7\u00e3o ou consulta).
+documento_fora_da_producao = function(documentos, ambiente) {
+  fora = setdiff(documentos, DOCUMENTOS_EM_PRODUCAO)
+  if (ambiente != "producao" || length(fora) == 0) {
+    return(NA_character_)
+  }
+  paste0("Em produ\u00e7\u00e3o, por enquanto, o RNFe s\u00f3 fala da NF-e: ", paste(fora, collapse = ", "),
+         " s\u00f3 no ambiente de homologa\u00e7\u00e3o (ambiente = \"homologacao\")")
 }
 
 # O certificado é conferido antes de qualquer conexão, para o erro vir claro uma vez só (e não em cada UF).

@@ -299,7 +299,9 @@ com_o_ambiente = function(conteudo, ambiente, nome_do_documento) {
   if (is.na(informado)) {
     conteudo[["ide"]][["tpAmb"]] = tipo_de_ambiente
   } else if (informado != tipo_de_ambiente) {
-    stop(nome_do_documento, " tem de ser do ambiente de homologa\u00e7\u00e3o (tpAmb 2).", call. = FALSE)
+    nome_do_ambiente = if (ambiente == "producao") "produ\u00e7\u00e3o" else "homologa\u00e7\u00e3o"
+    stop(nome_do_documento, " tem de ser do ambiente de ", nome_do_ambiente, " (tpAmb ", tipo_de_ambiente, ").",
+         call. = FALSE)
   }
   conteudo
 }

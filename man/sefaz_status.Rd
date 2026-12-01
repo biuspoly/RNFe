@@ -28,7 +28,8 @@ sefaz_status(
 \item{senha}{A senha do certificado. Não escreva no script: leia de uma
 variável de ambiente com \code{\link[=Sys.getenv]{Sys.getenv()}}.}
 
-\item{ambiente}{\code{"homologacao"}, o único liberado por enquanto.}
+\item{ambiente}{\code{"homologacao"} (o padrão) ou \code{"producao"}; a produção,
+por enquanto, só na NF-e (modelo 55).}
 
 \item{documento}{\code{"NF-e"} (o padrão), \code{"NFC-e"}, \code{"CT-e"} ou \code{"MDF-e"}.}
 }
@@ -50,8 +51,9 @@ tempo médio de resposta e, quando a SEFAZ informa, a previsão de volta e uma
 observação.
 }
 \details{
-Por enquanto o RNFe só fala com o ambiente de \strong{homologação} (testes, sem
-valor fiscal); o ambiente de produção é recusado.
+Na homologação (\code{ambiente = "homologacao"}, o padrão) os documentos são
+de teste, sem valor fiscal. A produção (\code{ambiente = "producao"}) vale, por
+enquanto, só para a NF-e; nos outros documentos é recusada antes de conectar.
 
 Cada UF é atendida pela própria SEFAZ ou por uma SEFAZ virtual, como diz a
 Relação de Serviços Web do portal de cada documento: na NF-e, a SVRS ou a

@@ -1,6 +1,6 @@
 # A autorização da NF-e e da NFC-e (NFeAutorizacao4): o lote com uma nota só, no modo síncrono (a NT 2023.002 v1.02
 # acaba com o assíncrono em 05/04/2027), e, quando a SEFAZ responde "lote recebido" (103) mesmo assim, a consulta do
-# recibo (NFeRetAutorizacao4). Só o ambiente de homologação, como o resto da conversa com a SEFAZ.
+# recibo (NFeRetAutorizacao4). Em produção, só a NF-e (DOCUMENTOS_EM_PRODUCAO, em sefaz.R).
 
 #' @include sefaz.R assinatura.R
 NULL
@@ -32,8 +32,10 @@ RECIBO_EM_PROCESSAMENTO = 105L
 #' da SVC também vão à SVC: logo depois da autorização, a SEFAZ da UF ainda não
 #' a conhece (rejeição 494, "chave de acesso inexistente", na homologação).
 #'
-#' Por enquanto o RNFe só fala com o ambiente de **homologação**: a nota tem
-#' de vir com `tpAmb` 2, e a de produção é recusada antes de qualquer conexão.
+#' Em produção (`ambiente = "producao"`) vai só a NF-e (modelo 55), e a nota
+#' tem de vir com `tpAmb` 1; na homologação, com `tpAmb` 2. A nota de um
+#' ambiente mandada ao outro é recusada antes de qualquer conexão, e a NFC-e em
+#' produção também, por enquanto.
 #' A conexão é a mesma do [sefaz_status()].
 #'
 #' @param xml As notas assinadas (veja [xml_assinar()]): o caminho de cada
@@ -156,7 +158,8 @@ ler_a_nota_para_autorizar = function(xml, ambiente) {
   }
   ambiente_da_nota = xml2::xml_text(xml2::xml_find_first(nota, ".//*[local-name()='ide']/*[local-name()='tpAmb']"))
   if (!identical(ambiente_da_nota, as.character(AMBIENTES_LIBERADOS[[ambiente]]))) {
-    resultado$problema = paste0("a NF-e tem o tpAmb ", ambiente_da_nota, ": o RNFe s\u00f3 envia a de homologa\u00e7\u00e3o (tpAmb 2)")
+    resultado$problema = paste0("a NF-e tem o tpAmb ", ambiente_da_nota, ", e o envio vai ao ambiente de ", ambiente,
+                                " (tpAmb ", AMBIENTES_LIBERADOS[[ambiente]], ")")
     return(resultado)
   }
   identificador = xml2::xml_attr(xml2::xml_find_first(nota, "*[local-name()='infNFe']"), "Id")
@@ -164,6 +167,11 @@ ler_a_nota_para_autorizar = function(xml, ambiente) {
   partes = chave_decompor(chave)
   if (!partes$valida || !(partes$modelo %in% c("55", "65"))) {
     resultado$problema = "o Id do infNFe n\u00e3o traz uma chave de NF-e ou NFC-e v\u00e1lida"
+    return(resultado)
+  }
+  fora_da_producao = documento_fora_da_producao(if (partes$modelo == "65") "NFC-e" else "NF-e", ambiente)
+  if (!is.na(fora_da_producao)) {
+    resultado$problema = fora_da_producao
     return(resultado)
   }
   # A NFC-e não tem SVC (a contingência dela é a off-line, tpEmis 9); a NF-e da SVC vai à SVC da UF.

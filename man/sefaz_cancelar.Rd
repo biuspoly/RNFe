@@ -33,7 +33,8 @@ PAA da NT 2026.001).}
 \item{senha}{A senha do certificado. Não escreva no script: leia de uma
 variável de ambiente com \code{\link[=Sys.getenv]{Sys.getenv()}}.}
 
-\item{ambiente}{\code{"homologacao"}, o único liberado por enquanto.}
+\item{ambiente}{\code{"homologacao"} (o padrão) ou \code{"producao"}; a produção,
+por enquanto, só na NF-e (modelo 55).}
 }
 \value{
 Um \code{data.frame} com uma linha: \code{chave}, \code{evento} (o código),
@@ -55,8 +56,8 @@ pessoa física, o CPF), e o certificado pode ser o dele ou o de outro
 estabelecimento da empresa (o mesmo CNPJ-base): a nota de uma filial pode
 ser cancelada com o certificado da matriz. O detalhe do evento é montado e
 conferido pelo schema oficial dele, e a mensagem inteira, já assinada, pelo
-schema geral dos eventos, antes de ir à SEFAZ. Por enquanto só o ambiente de
-\strong{homologação}.
+schema geral dos eventos, antes de ir à SEFAZ. Vale na homologação e, na NF-e
+(modelo 55), na produção.
 }
 \examples{
 \dontrun{

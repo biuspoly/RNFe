@@ -70,7 +70,7 @@ DOCUMENTOS_COM_A_REGRA_DO_SIGN = c("CTe", "CTeOS", "CTeSimp")
 #' }
 #' @export
 sefaz_cte_autorizar = function(xml, certificado, senha, ambiente = "homologacao") {
-  conferir_ambiente(ambiente)
+  conferir_ambiente(ambiente, "CT-e")
   exigir_pacotes(c("httr2", "curl", "openssl"))
   conferir_certificado(certificado, senha)
   lido = ler_o_cte_para_autorizar(xml, ambiente, certificado, senha)

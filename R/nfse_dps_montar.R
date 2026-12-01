@@ -49,7 +49,7 @@ GRUPO_DO_EMITENTE_DA_DPS = c("1" = "prest", "2" = "toma", "3" = "interm")
 #' substr(montada, 1, 120)
 #' @export
 nfse_dps_montar = function(dps, manter_vazios = FALSE, ambiente = "homologacao") {
-  conferir_ambiente(ambiente)
+  conferir_ambiente(ambiente, "NFS-e")
   conferir_manter_vazios(manter_vazios)
   conferir_a_lista_do_documento(dps, "a DPS", "do infDPS (tpAmb, dhEmi, serie, nDPS, prest, toma, serv, valores...)", "infDPS")
   dps = com_o_ambiente_da_dps(dps, ambiente)

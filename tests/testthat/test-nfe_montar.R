@@ -463,13 +463,19 @@ test_that("o n\u00famero com casas al\u00e9m das do campo \u00e9 recusado tamb\u
   expect_match(nfe_montar(nota), "<vUnCom>12345678901.123455</vUnCom>", fixed = TRUE)
 })
 
-test_that("a nota de produ\u00e7\u00e3o \u00e9 recusada, e o tpAmb que falta vem do ambiente", {
+test_that("o tpAmb segue o ambiente: a nota de outro ambiente \u00e9 recusada, e o que falta vem do ambiente", {
   nota = xml_para_lista(EXEMPLO_DA_NFE)
   nota$ide$tpAmb = "1"
   expect_error(nfe_montar(nota), "homologa\u00e7\u00e3o \\(tpAmb 2\\)")
-  expect_error(nfe_montar(xml_para_lista(EXEMPLO_DA_NFE), ambiente = "producao"), "homologacao")
+  expect_identical(campo_montado(nfe_montar(nota, ambiente = "producao"), "tpAmb"), "1")
+  nota$ide$tpAmb = "2"
+  expect_error(nfe_montar(nota, ambiente = "producao"), "produ\u00e7\u00e3o \\(tpAmb 1\\)")
+  expect_error(nfe_montar(nota, ambiente = "teste"), "ambiente = ")
   nota$ide$tpAmb = NULL
   expect_identical(campo_montado(nfe_montar(nota), "tpAmb"), "2")
+  expect_identical(campo_montado(nfe_montar(nota, ambiente = "producao"), "tpAmb"), "1")
+  nota$ide$mod = "65"
+  expect_error(nfe_montar(nota, ambiente = "producao"), "NFC-e s\u00f3 no ambiente de homologa\u00e7\u00e3o")
 })
 
 test_that("o valor e o grupo no lugar errado t\u00eam mensagem pr\u00f3pria", {

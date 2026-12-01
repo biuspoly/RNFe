@@ -26,7 +26,8 @@ exemplo, a coluna \code{chave} que vem de \code{\link[=nfe_ler]{nfe_ler()}}).}
 \item{senha}{A senha do certificado. Não escreva no script: leia de uma
 variável de ambiente com \code{\link[=Sys.getenv]{Sys.getenv()}}.}
 
-\item{ambiente}{\code{"homologacao"}, o único liberado por enquanto.}
+\item{ambiente}{\code{"homologacao"} (o padrão) ou \code{"producao"}; a produção,
+por enquanto, só na NF-e (modelo 55).}
 }
 \value{
 Uma lista com dois \code{data.frame}s:
@@ -74,10 +75,10 @@ RNFe não consulta (o CF-e SAT, 59, por exemplo), nem é enviada: o motivo
 fica em \code{problema}. A chave repetida vai à SEFAZ uma vez só, e as linhas
 dela saem iguais. Quando a SEFAZ responde de outro ambiente ou sobre outra
 chave, a linha fica só com o \code{problema}, sem o que essa resposta diz. Um
-evento que vem na resposta e não é lido também vai para \code{problema}. Por
-enquanto só o ambiente de \strong{homologação}; a
-produção é recusada (por isso a chave de uma nota de verdade volta 217, "não
-consta": a homologação só tem as notas emitidas em teste). A conexão é a
+evento que vem na resposta e não é lido também vai para \code{problema}. Em
+produção, só a chave da NF-e (a dos outros modelos fica com o \code{problema});
+na homologação, a chave de uma nota de verdade volta 217, "não consta":
+lá só estão as notas emitidas em teste. A conexão é a
 mesma do \code{\link[=sefaz_status]{sefaz_status()}}, com as mesmas exigências e o mesmo processo
 separado no Windows.
 }

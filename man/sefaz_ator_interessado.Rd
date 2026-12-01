@@ -47,7 +47,8 @@ transportador, quando não é o do certificado (o mesmo CNPJ-base).}
 
 \item{sequencia}{O número deste evento para a nota (1 a 20): 1 no primeiro.}
 
-\item{ambiente}{\code{"homologacao"}, o único liberado por enquanto.}
+\item{ambiente}{\code{"homologacao"} (o padrão) ou \code{"producao"}; a produção,
+por enquanto, só na NF-e (modelo 55).}
 }
 \value{
 Um \code{data.frame} com uma linha: \code{chave}, \code{evento} (o código),
@@ -69,8 +70,8 @@ quando o emitente ou o destinatário permitiu, com \code{permite_repassar = TRUE
 \details{
 O autor emitente é o da chave, e o certificado pode ser o de outro
 estabelecimento da empresa (o mesmo CNPJ-base); o destinatário e o
-transportador são o CNPJ do certificado, ou o \code{documento_do_autor}. Por
-enquanto só o ambiente de \strong{homologação}.
+transportador são o CNPJ do certificado, ou o \code{documento_do_autor}. Vale na homologação e, na NF-e
+(modelo 55), na produção.
 }
 \examples{
 \dontrun{

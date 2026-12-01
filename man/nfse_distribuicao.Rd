@@ -31,7 +31,8 @@ variável de ambiente com \code{\link[=Sys.getenv]{Sys.getenv()}}.}
 \item{ultimo_nsu}{O último NSU já recebido: 0 na primeira vez e, depois, o
 \code{ultimo_nsu} da resposta anterior.}
 
-\item{ambiente}{\code{"homologacao"}, o único liberado por enquanto.}
+\item{ambiente}{\code{"homologacao"} (o padrão) ou \code{"producao"}; a produção,
+por enquanto, só na NF-e (modelo 55).}
 }
 \value{
 Uma lista com dois \code{data.frame}s:

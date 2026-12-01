@@ -1,4 +1,4 @@
-# Assinar, enviar e registrar eventos (homologação)
+# Assinar, enviar e registrar eventos
 
 [Voltar ao início](../README.md)
 
@@ -12,6 +12,13 @@ sefaz_carta_correcao(resposta$chave, "ONDE SE LE RUA 10, LEIA-SE RUA 100", 1, "e
 sefaz_cancelar(resposta$chave, resposta$protocolo, "PEDIDO CANCELADO PELO CLIENTE", "empresa.pfx", senha)
 sefaz_inutilizar(cnpj, "CE", serie = 1, numero_inicial = 120, numero_final = 122,
                  justificativa = "NUMERACAO PULADA NA EMISSAO", certificado = "empresa.pfx", senha = senha)
+
+# Em produção (por enquanto, só a NF-e): o ambiente no argumento e o tpAmb 1 na nota, os dois juntos.
+nota = nfe_montar(lista_com_os_campos, ambiente = "producao")   # o tpAmb que falta sai 1
+resposta = sefaz_autorizar(xml_assinar(nota, "empresa.pfx", senha), "empresa.pfx", senha, ambiente = "producao")
+sefaz_cancelar(resposta$chave, resposta$protocolo, "NOTA EMITIDA EM DUPLICIDADE", "empresa.pfx", senha,
+               ambiente = "producao")
+
 sefaz_manifestar(chave_recebida, "ciencia", certificado = "empresa.pfx", senha = senha)   # o destinatário
 sefaz_manifestar(chave_recebida, "confirmacao", certificado = "empresa.pfx", senha = senha,
                  sequencia = 2)                                    # a segunda confirmação (a primeira foi a 1)
@@ -140,7 +147,23 @@ de recepção. Um MDF-e de carga própria foi autorizado (100), ganhou um condut
 Produção Restrita da NFS-e Nacional, uma NFS-e foi gerada (201) a partir de uma DPS montada sobre uma nota real e
 cancelada (201). A Produção Restrita já usa o leiaute da NT 009 (o XSD de 20/10/2026, com o `finNFSe` e outra ordem
 no `cServ`), que o pacote de schemas que o `nfse_ler()` segue ainda não traz; a série da DPS enviada por sistema
-próprio é outra que a do Emissor Nacional (a 70000 voltou E0010, a 1 passou). Só a homologação: a nota com o tpAmb 1 nem é enviada.
+próprio é outra que a do Emissor Nacional (a 70000 voltou E0010, a 1 passou).
+
+## Em produção
+
+Por enquanto, só a NF-e (modelo 55) vai à produção: a autorização, a consulta, o cancelamento, a carta de correção, a
+manifestação e os outros eventos dela, o cadastro de contribuintes e a Distribuição de DF-e da NF-e. A produção pede
+duas coisas que têm de concordar: `ambiente = "producao"` no argumento e o `tpAmb` 1 na nota. Uma sem a outra é
+recusada antes de qualquer conexão, e a nota de homologação nunca sai como de produção (nem o contrário). A NFC-e, o
+CT-e, o MDF-e e a NFS-e Nacional seguem só na homologação (e na Produção Restrita), cada um até ser liberado. Os
+endereços de produção vêm da Relação de Serviços Web de produção do Portal da NF-e
+(`ferramentas/gerar_servicos_sefaz.R`).
+
+Conferido em 01/12/2026: uma NF-e de verdade, de um emitente do CE (autorizador SVRS), foi autorizada em produção (100)
+e cancelada no mesmo dia (135), pelo mesmo caminho que o RNFe faz: o endereço de produção da SVRS da Relação de
+Serviços Web, o lote síncrono de uma nota e o evento 110111. O envio daquela nota foi feito por um sistema em Python
+que conversa com a SEFAZ como o RNFe; o RNFe ainda não mandou uma nota de produção ele mesmo. O envelope é o mesmo da
+homologação, conferida desde 05/11/2026: muda só o endereço e o `tpAmb`.
 
 ---
 

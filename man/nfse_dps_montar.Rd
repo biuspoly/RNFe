@@ -17,7 +17,8 @@ nfse_dps_montar(dps, manter_vazios = FALSE, ambiente = "homologacao")
 \item{manter_vazios}{\code{TRUE} para o texto vazio (\code{""}) sair como tag vazia
 também no campo e no grupo opcionais.}
 
-\item{ambiente}{Por enquanto só \code{"homologacao"}.}
+\item{ambiente}{\code{"homologacao"} (o padrão, \code{tpAmb} 2) ou \code{"producao"}
+(\code{tpAmb} 1; por enquanto, só a NF-e, modelo 55).}
 }
 \value{
 O XML da DPS (o elemento \code{DPS}, ainda sem a assinatura), num texto:

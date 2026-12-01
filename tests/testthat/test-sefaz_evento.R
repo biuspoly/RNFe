@@ -349,7 +349,7 @@ test_that("os erros antes de qualquer conex\u00e3o", {
   expect_error(sefaz_cancelar(CHAVE_DA_NOTA_DE_SP, "123", "PEDIDO CANCELADO PELO CLIENTE", CERTIFICADO_DO_EVENTO, "teste"),
                "protocolo")
   expect_error(sefaz_cancelar(CHAVE_DA_NOTA_DE_SP, "135260000012345", "PEDIDO CANCELADO PELO CLIENTE", CERTIFICADO_DO_EVENTO,
-                              "teste", ambiente = "producao"), "homologa\u00e7\u00e3o")
+                              "teste", ambiente = "teste"), "ambiente = ")
   expect_error(sefaz_carta_correcao(CHAVE_DA_NOTA_DE_SP, "CORRECAO DO ENDERECO DO CLIENTE", 21, CERTIFICADO_DO_EVENTO, "teste"),
                "1 a 20")
   expect_error(sefaz_carta_correcao(CHAVE_DA_NOTA_DE_SP, "CORRECAO DO ENDERECO DO CLIENTE", 1.5, CERTIFICADO_DO_EVENTO, "teste"),

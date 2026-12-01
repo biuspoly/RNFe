@@ -48,7 +48,7 @@ NULL
 #' }
 #' @export
 mdfe_montar = function(manifesto, manter_vazios = FALSE, ambiente = "homologacao", contingencia = FALSE) {
-  conferir_ambiente(ambiente)
+  conferir_ambiente(ambiente, "MDF-e")
   conferir_manter_vazios(manter_vazios)
   conferir_a_lista_do_documento(manifesto, "o MDF-e", "do infMDFe (ide, emit, infModal, infDoc, tot...)", "infMDFe")
   manifesto = com_o_ambiente(manifesto, ambiente, "O MDF-e")

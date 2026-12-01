@@ -77,8 +77,8 @@ UFS_SEM_EPEC = c("41", "25")
 #' estabelecimento da empresa (o mesmo CNPJ-base): a nota de uma filial pode
 #' ser cancelada com o certificado da matriz. O detalhe do evento é montado e
 #' conferido pelo schema oficial dele, e a mensagem inteira, já assinada, pelo
-#' schema geral dos eventos, antes de ir à SEFAZ. Por enquanto só o ambiente de
-#' **homologação**.
+#' schema geral dos eventos, antes de ir à SEFAZ. Vale na homologação e, na NF-e
+#' (modelo 55), na produção.
 #'
 #' @param chave A chave de acesso da nota (44 posições).
 #' @param protocolo O número do protocolo de autorização da nota (15
@@ -119,8 +119,8 @@ sefaz_cancelar = function(chave, protocolo, justificativa, certificado, senha, a
 #' (`sequencia`, de 1 a 20). Só a NF-e (modelo 55) tem carta de correção.
 #'
 #' Como no cancelamento, o autor é o emitente da chave e o certificado pode ser
-#' o de outro estabelecimento da empresa (o mesmo CNPJ-base). Por enquanto só o
-#' ambiente de **homologação**.
+#' o de outro estabelecimento da empresa (o mesmo CNPJ-base). Vale na homologação e, na NF-e
+#' (modelo 55), na produção.
 #'
 #' @param correcao O texto da correção, de 15 a 1.000 caracteres. A carta
 #'   nova tem de trazer todas as correções, também as das cartas anteriores.
@@ -162,8 +162,8 @@ sefaz_carta_correcao = function(chave, correcao, sequencia, certificado, senha, 
 #' O autor do evento é o destinatário da nota, e o certificado tem de ter o
 #' CNPJ-base (ou o CPF) dele. Sem `destinatario`, o autor é o CNPJ do
 #' certificado; quando a nota foi emitida para uma filial e o certificado é o
-#' da matriz, informe o CNPJ da filial. Por enquanto só o ambiente de
-#' **homologação**.
+#' da matriz, informe o CNPJ da filial. Vale na homologação e, na NF-e
+#' (modelo 55), na produção.
 #'
 #' @param tipo `"ciencia"`, `"confirmacao"`, `"desconhecimento"` ou
 #'   `"nao_realizada"`.
@@ -220,8 +220,8 @@ sefaz_manifestar = function(chave, tipo, justificativa = NULL, certificado, senh
 #' ser cancelada.
 #'
 #' O autor é o emitente da chave, e o certificado pode ser o de outro
-#' estabelecimento da empresa (o mesmo CNPJ-base). Por enquanto só o ambiente de
-#' **homologação**.
+#' estabelecimento da empresa (o mesmo CNPJ-base). Vale na homologação e, na NF-e
+#' (modelo 55), na produção.
 #'
 #' @param entrega A data e a hora do fim da entrega (`POSIXct`, ou o texto no
 #'   formato do leiaute, `AAAA-MM-DDThh:mm:ss-03:00`).
@@ -293,8 +293,8 @@ sefaz_cancelar_comprovante_entrega = function(chave, protocolo_do_comprovante, c
 #' tem de ser cancelado antes ([sefaz_cancelar_insucesso_entrega()]).
 #'
 #' O autor é o emitente da chave, e o certificado pode ser o de outro
-#' estabelecimento da empresa (o mesmo CNPJ-base). Por enquanto só o ambiente de
-#' **homologação**.
+#' estabelecimento da empresa (o mesmo CNPJ-base). Vale na homologação e, na NF-e
+#' (modelo 55), na produção.
 #'
 #' @param tentativa A data e a hora da tentativa de entrega (`POSIXct`, ou o
 #'   texto no formato do leiaute).
@@ -376,8 +376,8 @@ sefaz_cancelar_insucesso_entrega = function(chave, protocolo_do_insucesso, certi
 #'
 #' O autor emitente é o da chave, e o certificado pode ser o de outro
 #' estabelecimento da empresa (o mesmo CNPJ-base); o destinatário e o
-#' transportador são o CNPJ do certificado, ou o `documento_do_autor`. Por
-#' enquanto só o ambiente de **homologação**.
+#' transportador são o CNPJ do certificado, ou o `documento_do_autor`. Vale na homologação e, na NF-e
+#' (modelo 55), na produção.
 #'
 #' @param autorizado O CNPJ ou o CPF de quem passa a poder baixar o XML.
 #' @param autor Quem registra: `"emitente"`, `"destinatario"` ou
@@ -470,8 +470,8 @@ sefaz_ator_interessado = function(chave, autorizado, certificado, senha, autor =
 #' 2AB08-30): a chave, a data de emissão, o tipo (entrada ou saída), a IE do
 #' emitente, a UF, o documento e a IE do destinatário, e os totais da nota, do
 #' ICMS e do ICMS-ST. Os contribuintes do PR e da PB não podem usar o EPEC
-#' desde 05/10/2026 (Ajuste SINIEF 25/2026). Por enquanto só o ambiente de
-#' **homologação**.
+#' desde 05/10/2026 (Ajuste SINIEF 25/2026). Vale na homologação e, na NF-e
+#' (modelo 55), na produção.
 #'
 #' @param nota O XML da NF-e com `tpEmis` 4 (o caminho do arquivo ou o próprio
 #'   texto), como o [nfe_montar()] devolve, assinada ou não.
@@ -784,6 +784,11 @@ montar_o_evento = function(chave, codigo_do_evento, sequencia, campos, certifica
     problema = NA_character_
   )
   documento = if (partes$modelo == "65") "NFC-e" else "NF-e"
+  fora_da_producao = documento_fora_da_producao(documento, ambiente)
+  if (!is.na(fora_da_producao)) {
+    linha$problema = fora_da_producao
+    return(list(linha = linha, pedido = NULL))
+  }
   if (evento$recebe == "UF") {
     orgao = partes$codigo_uf
     servico = servico_da_uf(partes$uf, "RecepcaoEvento", ambiente, documento, partes$forma_emissao)

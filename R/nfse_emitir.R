@@ -40,7 +40,7 @@ MOTIVOS_DO_CANCELAMENTO_DA_NFSE = c(erro_na_emissao = "1", servico_nao_prestado 
 #' }
 #' @export
 nfse_emitir = function(dps, certificado, senha, ambiente = "homologacao") {
-  conferir_ambiente(ambiente)
+  conferir_ambiente(ambiente, "NFS-e")
   exigir_pacotes(c("httr2", "curl", "openssl", "jsonlite"))
   conferir_certificado(certificado, senha)
   documento = ler_o_xml_para_assinar(dps)
@@ -96,7 +96,7 @@ nfse_emitir = function(dps, certificado, senha, ambiente = "homologacao") {
 #' }
 #' @export
 nfse_cancelar = function(chave, motivo, justificativa, certificado, senha, ambiente = "homologacao") {
-  conferir_ambiente(ambiente)
+  conferir_ambiente(ambiente, "NFS-e")
   if (length(motivo) != 1 || !(motivo %in% names(MOTIVOS_DO_CANCELAMENTO_DA_NFSE))) {
     stop("Informe o motivo: ", paste0("\"", names(MOTIVOS_DO_CANCELAMENTO_DA_NFSE), "\"", collapse = ", "), ".",
          call. = FALSE)

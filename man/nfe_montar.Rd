@@ -27,7 +27,8 @@ nfe_montar(
 \item{manter_vazios}{\code{TRUE} para o texto vazio (\code{""}) sair como tag vazia
 também no campo e no grupo opcionais.}
 
-\item{ambiente}{Por enquanto só \code{"homologacao"}.}
+\item{ambiente}{\code{"homologacao"} (o padrão, \code{tpAmb} 2) ou \code{"producao"}
+(\code{tpAmb} 1; por enquanto, só a NF-e, modelo 55).}
 
 \item{contingencia}{\code{TRUE} para emitir em contingência.}
 
@@ -99,8 +100,9 @@ Com \code{contingencia = TRUE}, a nota sai em contingência: o RNFe põe o
 A montagem confere o XML pelo schema, mas não as regras de negócio da SEFAZ
 (os totais, o CFOP do destino, o texto do destinatário em homologação).
 
-Por enquanto, como o resto da conversa com a SEFAZ, só para o ambiente de
-\strong{homologação}: a nota com o \code{tpAmb} 1 é recusada.
+O \code{tpAmb} que falta vem do \code{ambiente}, e o informado tem de bater com ele (a
+nota de homologação não sai como de produção, nem o contrário). A NFC-e, por
+enquanto, só na homologação.
 }
 \examples{
 nota = xml_para_lista(system.file("exemplos", "nfe_proc_sp.xml", package = "RNFe"))

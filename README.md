@@ -3,8 +3,8 @@
 Documentos fiscais eletrônicos brasileiros (NF-e, NFC-e, CT-e, GTV-e, MDF-e, NFS-e) no **R**: montar o XML pelo
 schema oficial, assinar, falar com a SEFAZ, ler o XML em tabelas e desenhar os PDFs.
 
-> **Em desenvolvimento.** O que fala com a SEFAZ funciona, por enquanto, só no ambiente de homologação (na NFS-e
-> Nacional, na Produção Restrita). Ainda não está no CRAN.
+> **Em desenvolvimento.** A NF-e já vai à produção (`ambiente = "producao"`); a NFC-e, o CT-e, o MDF-e e a NFS-e
+> Nacional, por enquanto, só à homologação (na NFS-e, à Produção Restrita). Ainda não está no CRAN.
 
 ## Instalar
 
@@ -31,7 +31,7 @@ lida$itens        # uma linha por item: produto, CFOP, NCM e os impostos princip
 | [Ler os documentos](https://github.com/biuspoly/RNFe/blob/main/guia/ler.md) | A chave de acesso e o XML da NF-e, da NFC-e, do CT-e, do CT-e OS, do CT-e simplificado, da GTV-e, do MDF-e, da NFS-e Nacional, da NFS-e de prefeitura e dos eventos, em tabelas |
 | [Montar os documentos](https://github.com/biuspoly/RNFe/blob/main/guia/montar.md) | A NF-e, a NFC-e, o CT-e (o OS, a GTV-e e o simplificado), o MDF-e e a DPS da NFS-e Nacional a partir de uma lista com os campos do leiaute, na ordem e no formato do schema oficial, também em contingência, e qualquer documento passado de volta para essa lista |
 | [Certificado digital e SEFAZ](https://github.com/biuspoly/RNFe/blob/main/guia/sefaz.md) | O certificado A1, o status do serviço, a consulta pela chave, os MDF-e não encerrados, o cadastro de contribuintes, a Distribuição de DF-e e a NFS-e Nacional |
-| [Assinar, enviar e registrar eventos](https://github.com/biuspoly/RNFe/blob/main/guia/emitir.md) | A assinatura, a autorização da NF-e, da NFC-e (com o QR-Code) e do CT-e (o OS, a GTV-e e o simplificado), o cancelamento, a carta de correção, a manifestação, o comprovante e o insucesso de entrega, o ator interessado, o EPEC, a contingência pela SVC (NF-e e CT-e), o cancelamento e o desacordo do CT-e, a inutilização de numeração, o MDF-e (também o cancelamento) e a NFS-e Nacional (também a consulta pela DPS) |
+| [Assinar, enviar e registrar eventos](https://github.com/biuspoly/RNFe/blob/main/guia/emitir.md) | A assinatura, a autorização da NF-e, da NFC-e (com o QR-Code) e do CT-e (o OS, a GTV-e e o simplificado), o cancelamento, a carta de correção, a manifestação, o comprovante e o insucesso de entrega, o ator interessado, o EPEC, a contingência pela SVC (NF-e e CT-e), o cancelamento e o desacordo do CT-e, a inutilização de numeração, o MDF-e (também o cancelamento) e a NFS-e Nacional (também a consulta pela DPS), e a NF-e em produção |
 | [Os documentos auxiliares em PDF](https://github.com/biuspoly/RNFe/blob/main/guia/pdf.md) | O DANFE, o DANFE Simplificado e a Etiqueta, o DANFE NFC-e, o DACTE, o DAMDFE, o DANFSe e a carta de correção |
 
 ## O que vem por aí
@@ -39,7 +39,8 @@ lida$itens        # uma linha por item: produto, CFOP, NCM e os impostos princip
 Cada parte futura tem um aviso no GitHub, com a etiqueta
 [planejado](https://github.com/biuspoly/RNFe/issues?q=is%3Aissue+is%3Aopen+label%3Aplanejado):
 
-- [a emissão em produção](https://github.com/biuspoly/RNFe/issues/21) (hoje, só homologação);
+- [a emissão em produção](https://github.com/biuspoly/RNFe/issues/21) dos outros documentos (a NF-e já vai; a NFC-e,
+  o CT-e, o MDF-e e a NFS-e Nacional, só à homologação);
 - [os códigos novos da NFS-e Nacional](https://github.com/biuspoly/RNFe/issues/23), quando o schema da NT 009 sair;
 - [o CT-e simplificado conferido com documentos reais](https://github.com/biuspoly/RNFe/issues/24): quem tiver um
   pode ajudar;

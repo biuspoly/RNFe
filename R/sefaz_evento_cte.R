@@ -40,7 +40,7 @@ NAMESPACE_DO_CTE = "http://www.portalfiscal.inf.br/cte"
 #' }
 #' @export
 sefaz_cte_cancelar = function(chave, protocolo, justificativa, certificado, senha, ambiente = "homologacao") {
-  conferir_ambiente(ambiente)
+  conferir_ambiente(ambiente, "CT-e")
   if (length(protocolo) != 1 || is.na(protocolo) || !grepl("^[0-9]{15}$", protocolo)) {
     stop("Informe o protocolo de autoriza\u00e7\u00e3o do CT-e (15 algarismos).", call. = FALSE)
   }
@@ -86,7 +86,7 @@ sefaz_cte_cancelar = function(chave, protocolo, justificativa, certificado, senh
 #' @export
 sefaz_cte_desacordo = function(chave, observacao, certificado, senha, sequencia = 1, ambiente = "homologacao",
                                tomador = NULL) {
-  conferir_ambiente(ambiente)
+  conferir_ambiente(ambiente, "CT-e")
   conferir_texto_do_evento(observacao, "observacao", 15, 255)
   detalhe = paste0("<evPrestDesacordo><descEvento>Prestacao do Servico em Desacordo</descEvento>",
                    "<indDesacordoOper>1</indDesacordoOper><xObs>", escapar_texto_canonico(observacao),
@@ -100,7 +100,7 @@ sefaz_cte_desacordo = function(chave, observacao, certificado, senha, sequencia 
 #' @export
 sefaz_cte_cancelar_desacordo = function(chave, protocolo_do_desacordo, certificado, senha, sequencia = 1,
                                         ambiente = "homologacao", tomador = NULL) {
-  conferir_ambiente(ambiente)
+  conferir_ambiente(ambiente, "CT-e")
   if (length(protocolo_do_desacordo) != 1 || is.na(protocolo_do_desacordo) ||
       !grepl("^[0-9]{15}$", protocolo_do_desacordo)) {
     stop("Informe o protocolo do evento de desacordo (15 algarismos).", call. = FALSE)

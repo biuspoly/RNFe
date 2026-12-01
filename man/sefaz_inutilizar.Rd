@@ -47,7 +47,8 @@ variável de ambiente com \code{\link[=Sys.getenv]{Sys.getenv()}}.}
 \item{ano}{O ano da inutilização (padrão: o ano de hoje), com 4 ou 2
 algarismos.}
 
-\item{ambiente}{\code{"homologacao"}, o único liberado por enquanto.}
+\item{ambiente}{\code{"homologacao"} (o padrão) ou \code{"producao"}; a produção,
+por enquanto, só na NF-e (modelo 55).}
 }
 \value{
 Um \code{data.frame} com uma linha: \code{situacao} e \code{motivo} (a 102 é a
@@ -71,8 +72,8 @@ Nas outras UF, a inutilização segue obrigatória até o dia 10 do mês seguint
 
 O certificado tem de ser do emitente: o mesmo CNPJ-base (o da matriz serve
 para a filial). O \code{Id} do pedido, pelo schema oficial em vigor, só aceita
-números: o CNPJ alfanumérico ainda não tem como inutilizar. Por enquanto só
-o ambiente de \strong{homologação}.
+números: o CNPJ alfanumérico ainda não tem como inutilizar. Vale na homologação
+e, na NF-e (modelo 55), na produção.
 }
 \examples{
 \dontrun{

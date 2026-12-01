@@ -20,7 +20,8 @@ texto), como o \code{\link[=nfe_montar]{nfe_montar()}} devolve, assinada ou não
 \item{senha}{A senha do certificado. Não escreva no script: leia de uma
 variável de ambiente com \code{\link[=Sys.getenv]{Sys.getenv()}}.}
 
-\item{ambiente}{\code{"homologacao"}, o único liberado por enquanto.}
+\item{ambiente}{\code{"homologacao"} (o padrão) ou \code{"producao"}; a produção,
+por enquanto, só na NF-e (modelo 55).}
 }
 \value{
 O \code{data.frame} de \code{\link[=sefaz_cancelar]{sefaz_cancelar()}} (o EPEC registrado tem a
@@ -42,8 +43,8 @@ Os dados do EPEC saem da própria nota, para baterem com ela (a regra
 2AB08-30): a chave, a data de emissão, o tipo (entrada ou saída), a IE do
 emitente, a UF, o documento e a IE do destinatário, e os totais da nota, do
 ICMS e do ICMS-ST. Os contribuintes do PR e da PB não podem usar o EPEC
-desde 05/10/2026 (Ajuste SINIEF 25/2026). Por enquanto só o ambiente de
-\strong{homologação}.
+desde 05/10/2026 (Ajuste SINIEF 25/2026). Vale na homologação e, na NF-e
+(modelo 55), na produção.
 }
 \examples{
 \dontrun{

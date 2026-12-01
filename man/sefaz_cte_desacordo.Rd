@@ -43,7 +43,8 @@ variável de ambiente com \code{\link[=Sys.getenv]{Sys.getenv()}}.}
 
 \item{sequencia}{O número do evento para o CT-e: 1 no primeiro (até 20).}
 
-\item{ambiente}{\code{"homologacao"}, o único liberado por enquanto.}
+\item{ambiente}{\code{"homologacao"} (o padrão) ou \code{"producao"}; a produção,
+por enquanto, só na NF-e (modelo 55).}
 
 \item{tomador}{Opcional: o CNPJ (ou o CPF) do tomador do serviço, quando
 não é o do certificado (o mesmo CNPJ-base).}

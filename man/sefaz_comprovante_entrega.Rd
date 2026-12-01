@@ -64,7 +64,8 @@ primeiro, 2 no que vem depois do cancelamento dele. No cancelamento, o
 número do comprovante cancelado: a SEFAZ o procura pela chave e por esse
 número (a regra 4P15-10).}
 
-\item{ambiente}{\code{"homologacao"}, o único liberado por enquanto.}
+\item{ambiente}{\code{"homologacao"} (o padrão) ou \code{"producao"}; a produção,
+por enquanto, só na NF-e (modelo 55).}
 
 \item{protocolo_do_comprovante}{O protocolo do evento do comprovante de
 entrega que vai ser cancelado.}
@@ -89,8 +90,8 @@ ser cancelada.
 }
 \details{
 O autor é o emitente da chave, e o certificado pode ser o de outro
-estabelecimento da empresa (o mesmo CNPJ-base). Por enquanto só o ambiente de
-\strong{homologação}.
+estabelecimento da empresa (o mesmo CNPJ-base). Vale na homologação e, na NF-e
+(modelo 55), na produção.
 }
 \examples{
 \dontrun{

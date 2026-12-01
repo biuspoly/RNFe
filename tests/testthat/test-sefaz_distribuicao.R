@@ -68,8 +68,9 @@ resposta_real_sem_documentos = function(req) {
   resposta_da_distribuicao(paste(readLines(test_path("respostas", arquivo), warn = FALSE), collapse = ""))
 }
 
-test_that("a produ\u00e7\u00e3o, um documento, um NSU ou uma chave fora do formato s\u00e3o recusados antes de conectar", {
-  expect_error(sefaz_distribuicao(CNPJ_DA_DISTRIBUICAO, "qualquer.pfx", "senha", ambiente = "producao"), "homologa\u00e7\u00e3o")
+test_that("a produ\u00e7\u00e3o do CT-e, um documento, um NSU ou uma chave fora do formato s\u00e3o recusados antes de conectar", {
+  expect_error(sefaz_distribuicao(CNPJ_DA_DISTRIBUICAO, "qualquer.pfx", "senha", ambiente = "producao", distribuicao = "CT-e"),
+               "homologa\u00e7\u00e3o")
   expect_error(sefaz_distribuicao("123", "qualquer.pfx", "senha"), "CNPJ")
   expect_error(sefaz_distribuicao(CNPJ_DA_DISTRIBUICAO, "qualquer.pfx", "senha", ultimo_nsu = "12a"), "15 d\u00edgitos")
   expect_error(sefaz_distribuicao(CNPJ_DA_DISTRIBUICAO, "qualquer.pfx", "senha", nsu = "1234567890123456"), "15 d\u00edgitos")

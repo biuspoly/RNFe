@@ -34,7 +34,8 @@ caracteres.}
 \item{senha}{A senha do certificado. Não escreva no script: leia de uma
 variável de ambiente com \code{\link[=Sys.getenv]{Sys.getenv()}}.}
 
-\item{ambiente}{\code{"homologacao"}, o único liberado por enquanto.}
+\item{ambiente}{\code{"homologacao"} (o padrão) ou \code{"producao"}; a produção,
+por enquanto, só na NF-e (modelo 55).}
 
 \item{destinatario}{Opcional: o CNPJ (ou o CPF) do destinatário da nota,
 quando não é o do certificado (o mesmo CNPJ-base).}
@@ -67,8 +68,8 @@ cada um é a 1. A ciência vai uma vez só, antes da manifestação conclusiva.
 O autor do evento é o destinatário da nota, e o certificado tem de ter o
 CNPJ-base (ou o CPF) dele. Sem \code{destinatario}, o autor é o CNPJ do
 certificado; quando a nota foi emitida para uma filial e o certificado é o
-da matriz, informe o CNPJ da filial. Por enquanto só o ambiente de
-\strong{homologação}.
+da matriz, informe o CNPJ da filial. Vale na homologação e, na NF-e
+(modelo 55), na produção.
 }
 \examples{
 \dontrun{

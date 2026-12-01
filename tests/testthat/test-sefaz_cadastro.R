@@ -12,8 +12,8 @@ resposta_do_cadastro = function(texto) {
   httr2::response(status_code = 200, headers = "Content-Type: application/soap+xml; charset=utf-8", body = charToRaw(enc2utf8(texto)))
 }
 
-test_that("a produ\u00e7\u00e3o, um tipo desconhecido e UFs a mais s\u00e3o recusados antes de conectar", {
-  expect_error(sefaz_cadastro(CNPJ_DE_EXEMPLO, "SP", "qualquer.pfx", "senha", ambiente = "producao"), "homologa\u00e7\u00e3o")
+test_that("um ambiente desconhecido, um tipo desconhecido e UFs a mais s\u00e3o recusados antes de conectar", {
+  expect_error(sefaz_cadastro(CNPJ_DE_EXEMPLO, "SP", "qualquer.pfx", "senha", ambiente = "teste"), "ambiente = ")
   expect_error(sefaz_cadastro(CNPJ_DE_EXEMPLO, "SP", "qualquer.pfx", "senha", tipo = "RG"), "CNPJ")
   expect_error(sefaz_cadastro(CNPJ_DE_EXEMPLO, c("SP", "PR"), "qualquer.pfx", "senha"), "uma UF para cada documento")
 })

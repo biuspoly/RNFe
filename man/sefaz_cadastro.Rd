@@ -34,7 +34,8 @@ variável de ambiente com \code{\link[=Sys.getenv]{Sys.getenv()}}.}
 
 \item{tipo}{\code{"CNPJ"} (o padrão), \code{"CPF"} ou \code{"IE"}.}
 
-\item{ambiente}{\code{"homologacao"}, o único liberado por enquanto.}
+\item{ambiente}{\code{"homologacao"} (o padrão) ou \code{"producao"}; a produção,
+por enquanto, só na NF-e (modelo 55).}
 }
 \value{
 Uma lista com dois \code{data.frame}s:
@@ -60,7 +61,7 @@ SEFAZ devolveu: um CNPJ pode ter mais de uma).
 }
 \details{
 Cada documento vai à SEFAZ que atende a UF (veja a seção "Em cada UF").
-Por enquanto só o ambiente de \strong{homologação}; a produção é recusada. A
+Vale na homologação e na produção. A
 conexão é a mesma do \code{\link[=sefaz_status]{sefaz_status()}}.
 }
 \section{Em cada UF}{

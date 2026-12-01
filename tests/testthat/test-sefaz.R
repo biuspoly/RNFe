@@ -12,9 +12,9 @@ resposta_gravada = function(texto = NULL) {
   httr2::response(status_code = 200, headers = "Content-Type: application/soap+xml; charset=utf-8", body = charToRaw(texto))
 }
 
-test_that("a produ\u00e7\u00e3o \u00e9 recusada antes de qualquer conex\u00e3o", {
-  expect_error(sefaz_status("SP", "qualquer.pfx", "senha", ambiente = "producao"), "homologa\u00e7\u00e3o")
-  expect_error(sefaz_status("SP", "qualquer.pfx", "senha", ambiente = c("homologacao", "producao")), "homologa\u00e7\u00e3o")
+test_that("o ambiente desconhecido \u00e9 recusado antes de qualquer conex\u00e3o (a produ\u00e7\u00e3o, em test-producao.R)", {
+  expect_error(sefaz_status("SP", "qualquer.pfx", "senha", ambiente = "teste"), "ambiente = ")
+  expect_error(sefaz_status("SP", "qualquer.pfx", "senha", ambiente = c("homologacao", "producao")), "ambiente = ")
 })
 
 test_that("o status pela SVRS: o pedido que vai e a resposta da SEFAZ em colunas", {

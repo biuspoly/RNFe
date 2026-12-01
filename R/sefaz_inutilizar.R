@@ -22,8 +22,8 @@ UFS_SEM_INUTILIZACAO_DA_NFE = c("AC", "BA", "SP")
 #'
 #' O certificado tem de ser do emitente: o mesmo CNPJ-base (o da matriz serve
 #' para a filial). O `Id` do pedido, pelo schema oficial em vigor, só aceita
-#' números: o CNPJ alfanumérico ainda não tem como inutilizar. Por enquanto só
-#' o ambiente de **homologação**.
+#' números: o CNPJ alfanumérico ainda não tem como inutilizar. Vale na homologação
+#' e, na NF-e (modelo 55), na produção.
 #'
 #' @param cnpj O CNPJ do emitente.
 #' @param uf A UF do emitente, pela sigla.
@@ -55,7 +55,7 @@ UFS_SEM_INUTILIZACAO_DA_NFE = c("AC", "BA", "SP")
 #' @export
 sefaz_inutilizar = function(cnpj, uf, serie, numero_inicial, numero_final, justificativa, certificado, senha,
                             modelo = "55", ano = format(Sys.Date(), "%Y"), ambiente = "homologacao") {
-  conferir_ambiente(ambiente)
+  conferir_ambiente(ambiente, if (identical(as.character(modelo), "65")) "NFC-e" else "NF-e")
   exigir_pacotes(c("httr2", "curl", "openssl"))
   cnpj_limpo = toupper(gsub("[^0-9A-Za-z]", "", as.character(cnpj)))
   if (length(cnpj_limpo) != 1 || !cnpj_confere(cnpj_limpo)) {

@@ -26,7 +26,8 @@ certificado). Pontos, barras e traços são ignorados.}
 \item{senha}{A senha do certificado. Não escreva no script: leia de uma
 variável de ambiente com \code{\link[=Sys.getenv]{Sys.getenv()}}.}
 
-\item{ambiente}{\code{"homologacao"}, o único liberado por enquanto.}
+\item{ambiente}{\code{"homologacao"} (o padrão) ou \code{"producao"}; a produção,
+por enquanto, só na NF-e (modelo 55).}
 }
 \value{
 Uma lista com dois \code{data.frame}s:
@@ -45,7 +46,8 @@ cada um. Um MDF-e aberto impede emitir outro para o mesmo veículo e a mesma
 UF de descarregamento.
 }
 \details{
-Por enquanto só o ambiente de \strong{homologação}; a produção é recusada. A
+Só o ambiente de \strong{homologação}, por enquanto: o MDF-e ainda não foi
+liberado em produção. A
 conexão é a mesma do \code{\link[=sefaz_status]{sefaz_status()}}.
 }
 \examples{

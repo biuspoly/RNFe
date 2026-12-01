@@ -30,8 +30,8 @@ resposta_da_nota_cancelada = function() {
   )
 }
 
-test_that("a produ\u00e7\u00e3o \u00e9 recusada antes de qualquer conex\u00e3o", {
-  expect_error(sefaz_situacao(CHAVE_DA_NOTA_SP, "qualquer.pfx", "senha", ambiente = "producao"), "homologa\u00e7\u00e3o")
+test_that("o ambiente desconhecido \u00e9 recusado antes de qualquer conex\u00e3o", {
+  expect_error(sefaz_situacao(CHAVE_DA_NOTA_SP, "qualquer.pfx", "senha", ambiente = "teste"), "ambiente = ")
 })
 
 test_that("a chave que n\u00e3o consta: o pedido que vai e a resposta da SVRS em colunas", {

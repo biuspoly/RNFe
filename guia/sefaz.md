@@ -1,4 +1,4 @@
-# Certificado digital e SEFAZ (homologação)
+# Certificado digital e SEFAZ
 
 [Voltar ao início](../README.md)
 
@@ -86,8 +86,11 @@ Restrita em 10/11/2026 com documentos de verdade (a NFS-e gerada e cancelada no 
 com o XML descompactado lido pelo `nfse_ler()` e pelo `eventos_ler()`, a chave certa e a data de geração a menos de
 um minuto da nota e do evento.
 
-Por enquanto o RNFe só fala com o ambiente de **homologação** da SEFAZ: a produção é recusada antes de qualquer
-conexão. O CNPJ do certificado vem do campo que a ICP-Brasil reserva para ele (DOC-ICP-04). O endereço de cada
+O padrão é o ambiente de **homologação** da SEFAZ (`ambiente = "homologacao"`). A produção
+(`ambiente = "producao"`) vale, por enquanto, só para a NF-e: o status, a consulta pela chave, o cadastro de
+contribuintes e a Distribuição de DF-e da NF-e; nos outros documentos ela é recusada antes de qualquer conexão (e, na
+consulta de uma lista de chaves, a chave de outro modelo fica com o `problema`). Veja "Em produção" em
+[Assinar, enviar e registrar eventos](emitir.md). O CNPJ do certificado vem do campo que a ICP-Brasil reserva para ele (DOC-ICP-04). O endereço de cada
 serviço e o autorizador de cada UF (a própria SEFAZ ou uma SEFAZ virtual) vêm das Relações de Serviços Web dos
 portais de cada documento (e da página da SEFAZ-MG, na NFC-e).
 

@@ -70,7 +70,8 @@ primeiro, 2 no que vem depois do cancelamento dele. No cancelamento, o
 número do insucesso cancelado: a SEFAZ o procura pela chave e por esse
 número (a regra 4P15-10).}
 
-\item{ambiente}{\code{"homologacao"}, o único liberado por enquanto.}
+\item{ambiente}{\code{"homologacao"} (o padrão) ou \code{"producao"}; a produção,
+por enquanto, só na NF-e (modelo 55).}
 
 \item{protocolo_do_insucesso}{O protocolo do evento de insucesso na entrega
 que vai ser cancelado.}
@@ -93,8 +94,8 @@ tem de ser cancelado antes (\code{\link[=sefaz_cancelar_insucesso_entrega]{sefaz
 }
 \details{
 O autor é o emitente da chave, e o certificado pode ser o de outro
-estabelecimento da empresa (o mesmo CNPJ-base). Por enquanto só o ambiente de
-\strong{homologação}.
+estabelecimento da empresa (o mesmo CNPJ-base). Vale na homologação e, na NF-e
+(modelo 55), na produção.
 }
 \examples{
 \dontrun{

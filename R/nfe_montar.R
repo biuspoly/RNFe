@@ -60,13 +60,15 @@ NULL
 #' A montagem confere o XML pelo schema, mas não as regras de negócio da SEFAZ
 #' (os totais, o CFOP do destino, o texto do destinatário em homologação).
 #'
-#' Por enquanto, como o resto da conversa com a SEFAZ, só para o ambiente de
-#' **homologação**: a nota com o `tpAmb` 1 é recusada.
+#' O `tpAmb` que falta vem do `ambiente`, e o informado tem de bater com ele (a
+#' nota de homologação não sai como de produção, nem o contrário). A NFC-e, por
+#' enquanto, só na homologação.
 #'
 #' @param nota Uma lista com o conteúdo do `infNFe`, com os nomes do leiaute.
 #' @param manter_vazios `TRUE` para o texto vazio (`""`) sair como tag vazia
 #'   também no campo e no grupo opcionais.
-#' @param ambiente Por enquanto só `"homologacao"`.
+#' @param ambiente `"homologacao"` (o padrão, `tpAmb` 2) ou `"producao"`
+#'   (`tpAmb` 1; por enquanto, só a NF-e, modelo 55).
 #' @param contingencia `TRUE` para emitir em contingência.
 #' @param tipo_contingencia O tipo da contingência, quando não é o padrão: na
 #'   NF-e, `"svc"` (o padrão), `"epec"` (`tpEmis` 4), `"fs-ia"` (2, o
@@ -102,7 +104,8 @@ NULL
 #' @export
 nfe_montar = function(nota, manter_vazios = FALSE, ambiente = "homologacao", contingencia = FALSE,
                       tipo_contingencia = NULL, justificativa = NULL) {
-  conferir_ambiente(ambiente)
+  modelo = if (is.list(nota) && is.list(nota[["ide"]])) texto_do_campo(nota[["ide"]][["mod"]], "ide/mod") else NA
+  conferir_ambiente(ambiente, if (identical(modelo, "65")) "NFC-e" else "NF-e")
   conferir_manter_vazios(manter_vazios)
   conferir_a_lista_do_documento(nota, "a nota", "do infNFe (ide, emit, dest, det, total, transp, pag...)", "infNFe")
   nota = com_o_ambiente(nota, ambiente, "A nota")

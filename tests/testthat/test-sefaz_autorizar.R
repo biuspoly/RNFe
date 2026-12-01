@@ -27,8 +27,8 @@ retorno_do_lote = function(situacao, motivo, conteudo) {
          "</xMotivo><cUF>23</cUF><dhRecbto>2026-10-20T15:46:00-03:00</dhRecbto>", conteudo, "</retEnviNFe>")
 }
 
-test_that("a produ\u00e7\u00e3o \u00e9 recusada, e a nota de produ\u00e7\u00e3o ou sem assinatura n\u00e3o vai", {
-  expect_error(sefaz_autorizar("nota.xml", "qualquer.pfx", "senha", ambiente = "producao"), "homologa\u00e7\u00e3o")
+test_that("o ambiente desconhecido \u00e9 recusado, e a nota de produ\u00e7\u00e3o ou sem assinatura n\u00e3o vai \u00e0 homologa\u00e7\u00e3o", {
+  expect_error(sefaz_autorizar("nota.xml", "qualquer.pfx", "senha", ambiente = "teste"), "ambiente = ")
   de_producao = sub("<tpAmb>2</tpAmb>", "<tpAmb>1</tpAmb>", nota_assinada_do_ce(), fixed = TRUE)
   expect_match(notas_para_autorizar(de_producao, "homologacao")$linhas$problema, "tpAmb 1")
   sem_assinatura = paste(readLines(system.file("exemplos", "nfe_ce_simples_cpf.xml", package = "RNFe"), encoding = "UTF-8"),

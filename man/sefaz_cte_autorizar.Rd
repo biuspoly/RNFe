@@ -21,7 +21,8 @@ sefaz_cte_autorizar(xml, certificado, senha, ambiente = "homologacao")
 \item{senha}{A senha do certificado. Não escreva no script: leia de uma
 variável de ambiente com \code{\link[=Sys.getenv]{Sys.getenv()}}.}
 
-\item{ambiente}{\code{"homologacao"}, o único liberado por enquanto.}
+\item{ambiente}{\code{"homologacao"} (o padrão) ou \code{"producao"}; a produção,
+por enquanto, só na NF-e (modelo 55).}
 }
 \value{
 Um \code{data.frame} com uma linha: \code{chave}, \code{documento}, \code{ambiente},
