@@ -162,8 +162,10 @@ endereços de produção vêm da Relação de Serviços Web de produção do Por
 Conferido em 01/12/2026: uma NF-e de verdade, de um emitente do CE (autorizador SVRS), foi autorizada em produção (100)
 e cancelada no mesmo dia (135), pelo mesmo caminho que o RNFe faz: o endereço de produção da SVRS da Relação de
 Serviços Web, o lote síncrono de uma nota e o evento 110111. O envio daquela nota foi feito por um sistema em Python
-que conversa com a SEFAZ como o RNFe; o RNFe ainda não mandou uma nota de produção ele mesmo. O envelope é o mesmo da
-homologação, conferida desde 05/11/2026: muda só o endereço e o `tpAmb`.
+que conversa com a SEFAZ como o RNFe. Em 02/12/2026, o próprio RNFe consultou essa nota em produção
+(`sefaz_situacao(..., ambiente = "producao")`, com o certificado do emitente): a SVRS respondeu a situação 101
+("Cancelamento de NF-e homologado") e o evento 110111 registrado (135). O RNFe ainda não mandou uma nota de produção
+ele mesmo. O envelope é o mesmo da homologação, conferida desde 05/11/2026: muda só o endereço e o `tpAmb`.
 
 ---
 
