@@ -67,6 +67,25 @@ manifestação do destinatário, esta no Ambiente Nacional) são montados, assin
 `procEventoNFe`, que o `eventos_ler()` lê. O tomador do CT-e registra a prestação do serviço em desacordo (e cancela
 o registro feito por engano) no autorizador do CT-e, com o `procEventoCTe` de volta.
 
+Quando o envio da NF-e ou da NFC-e fica sem resposta (a conexão caiu, o tempo acabou, o recibo não trouxe o
+resultado ou não foi achado, 106), a nota pode ter sido autorizada sem o emitente saber; mandada de novo, a SEFAZ
+responde que já tem uma nota com o mesmo número (o modelo, a UF, o emitente, a série e o número formam a "chave
+natural", item 2.2.7 do MOC 7.0): 204, duplicidade (regra 2B08-20 do Anexo I); 218, cancelada (2B08-30); 205,
+denegada (2B08-40). Nos dois casos, o `sefaz_autorizar()` consulta a nota pela chave. Se a SEFAZ tem esta chave e o
+`digVal` do protocolo (o campo PR10, que o MOC diz servir para "conferir a integridade da NFe original") é o resumo do
+`infNFe` desta nota, calculado de novo e igual ao da assinatura, a nota autorizada é esta: o protocolo e o `nfeProc`
+vêm da consulta, e a coluna `recuperada` fica `TRUE`. A nota recuperada que foi cancelada depois guarda o `nfeProc` da
+autorização, com a situação de hoje (101, por exemplo). Se o `digVal` é outro, a chave foi autorizada com outro
+conteúdo, e o XML que vale é o que foi enviado antes; o XML alterado depois de assinado também não é recuperado. Se a
+SEFAZ tem o número com outra chave (539 no envio, regra 2B08-10, facultativa; 561, 562 e 613 na consulta, regras J05,
+J04 e J06), o `problema` traz a outra chave quando a SEFAZ a manda. A 635 (2B08-50, facultativa: outra nota com o
+mesmo número espera o processamento) pede para esperar e consultar. Se a SEFAZ não tem a chave (217, regra J03)
+depois de um envio sem resposta, a nota pode ir de novo, mas só este mesmo XML, nunca outro número para a mesma
+operação: ela pode estar sendo processada e sair autorizada logo depois, e então o novo envio volta 204 e o RNFe busca
+o protocolo. A 204 seguida de 217 não combina (a consulta também procura pela chave natural), e o RNFe pede para
+consultar de novo mais tarde. Conferido com respostas montadas na estrutura das da SVRS; a SEFAZ ainda não respondeu
+um 204 de verdade ao RNFe.
+
 O detalhe de cada evento da NF-e é montado pelo schema oficial dele, e a mensagem inteira, já assinada, é conferida no
 schema geral dos eventos antes de ir à SEFAZ (os do CT-e e do MDF-e, nos schemas deles): o texto que o schema recusa
 para com o nome do campo. Cada evento vai a quem o recebe, pelas notas técnicas: o cancelamento e a carta de correção,

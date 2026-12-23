@@ -10,7 +10,11 @@ autorização, o lote e o protocolo); os schemas \code{enviNFe_v4.00.xsd},
 WSDL do NFeAutorizacao4 (operação \code{nfeAutorizacaoLote}) e do
 NFeRetAutorizacao4 (\code{nfeRetAutorizacaoLote}); a NT 2023.002 v1.02 (o fim da
 autorização assíncrona); a SVC de cada UF pela Relação de Serviços Web do
-Portal da NF-e.
+Portal da NF-e. A duplicidade: o MOC 7.0 (a chave natural, item 2.2.7; o
+\code{digVal} do protocolo, campo PR10, "utilizado para conferir a integridade
+da NFe original"; as regras J03 a J06 da consulta pela chave, item
+5.4.4) e o Anexo I do MOC 7.0 (as regras 2B08-10, 539, facultativa;
+2B08-20, 204; 2B08-30, 218; 2B08-40, 205; 2B08-50, 635, facultativa).
 }
 \usage{
 sefaz_autorizar(xml, certificado, senha, ambiente = "homologacao")
@@ -35,8 +39,12 @@ disse do lote: 104 é processado), \code{recibo} (quando ela processou depois),
 fora de prazo, 120 autorizada com alerta, as outras são rejeição ou
 denegação), \code{protocolo}, \code{autorizacao} (data e hora), \code{xml_autorizado} (o
 \code{nfeProc}, na nota autorizada e na denegada, que a SEFAZ guarda com o
-protocolo da denegação), \code{endereco} e \code{problema} (por que não deu para
-enviar ou entender a resposta).
+protocolo da denegação), \code{recuperada} (\code{TRUE} quando o protocolo veio da
+consulta pela chave, porque o envio ficou sem resposta ou voltou 204, 205
+ou 218; na nota recuperada que foi cancelada depois, a \code{situacao} e o
+\code{motivo} são os de hoje, 101 por exemplo, e o \code{nfeProc} é o da
+autorização), \code{endereco} e \code{problema} (por que não deu para enviar ou
+entender a resposta).
 }
 \description{
 Manda cada NF-e ou NFC-e assinada para a SEFAZ autorizar e devolve, de cada
@@ -47,6 +55,19 @@ exigir; quando ela responde que recebeu o lote para processar depois (103),
 o RNFe consulta o recibo até a resposta chegar.
 }
 \details{
+Quando o envio fica sem resposta (a conexão caiu, o tempo acabou, o recibo
+não trouxe o resultado ou não foi achado), ou a SEFAZ responde que já tem
+uma nota com o mesmo número (204, duplicidade; 205, denegada; 218,
+cancelada), o RNFe consulta a nota pela chave. Se a SEFAZ tem esta chave e o
+\code{digVal} do protocolo é o resumo do \code{infNFe} desta nota (calculado de novo,
+e igual ao da assinatura), a nota autorizada é esta: o protocolo e o
+\code{nfeProc} vêm da consulta, e a linha fica com \code{recuperada} \code{TRUE}. Se o
+conteúdo é outro, se a SEFAZ não tem a chave (217), tem o número com outra
+chave (539 no envio; 561, 562 e 613 na consulta) ou ainda processa outra
+nota com o mesmo número (635), o \code{problema} diz o que fazer, e a outra
+chave, quando a SEFAZ a manda. Sem resposta e sem a chave na SEFAZ, a nota
+pode ir de novo, sempre o mesmo XML: ela pode ser autorizada logo depois.
+
 A nota em contingência pela SVC (\code{tpEmis} 6, a SVC-AN, ou 7, a SVC-RS; veja
 o \code{contingencia} do \code{\link[=nfe_montar]{nfe_montar()}}) vai à SVC da UF dela; a de outra SVC e
 a NFC-e com o \code{tpEmis} da SVC são recusadas antes do envio. A consulta
