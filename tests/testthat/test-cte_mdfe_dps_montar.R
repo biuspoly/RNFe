@@ -71,12 +71,15 @@ test_that("o documento de produ\u00e7\u00e3o \u00e9 recusado, e o tpAmb que falt
   expect_match(mdfe_montar(mdfe), "<tpAmb>2</tpAmb>", fixed = TRUE)
 })
 
-test_that("a DPS da NT 009 volta igual pela lista, com a vers\u00e3o do schema e o Id dos campos", {
+test_that("a DPS do leiaute 1.02 volta igual pela lista, com a vers\u00e3o do schema e o Id dos campos", {
   for (variante in list(nfse_no_leiaute_da_nt_009(), nfse_da_nt_009_com_destinatario(), nfse_da_nt_009_com_imoveis())) {
     montada = nfse_dps_montar(xml_para_lista(variante), manter_vazios = TRUE)
     expect_identical(canonico_de(montada, "infDPS"), canonico_de(variante, "infDPS"))
-    expect_match(montada, '^<DPS xmlns="http://www.sped.fazenda.gov.br/nfse" versao="1.01">')
+    expect_match(montada, '^<DPS xmlns="http://www.sped.fazenda.gov.br/nfse" versao="1.02">')
   }
+  # O indDest no IBSCBS, como no XSD de 20/10/2026, não vale mais: o schema recusa.
+  antiga = xml_para_lista(nfse_do_xsd_de_20_10_com_destinatario_no_ibscbs())
+  expect_error(nfse_dps_montar(antiga), "\"indDest\" n\u00e3o existe em DPS/infDPS/IBSCBS")
   dps = xml_para_lista(nfse_no_leiaute_da_nt_009())
   identificador = dps$Id
   dps$Id = NULL

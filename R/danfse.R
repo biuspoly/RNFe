@@ -136,17 +136,18 @@ danfse_pdf = function(xml, arquivo, situacao = "normal") {
   desenhar_cabecalho_do_danfse(nota)
   y = desenhar_dados_da_nfse(nota, informacao, dps)
   tomador = pessoa_do_danfse(dps, "toma")
-  destinatario = pessoa_do_danfse(dps, "IBSCBS/dest")
+  # O leiaute 1.02 (item 2.11 da NT SE/CGNFS-e 009) põe o dest e o indDest no infDPS; o XSD de 20/10/2026 da Produção
+  # Restrita os deixava no IBSCBS.
+  destinatario = pessoa_do_danfse(dps, "dest")
   if (is.null(destinatario)) {
-    # O texto do item 2.11 da NT SE/CGNFS-e 009 põe o dest e o indDest no infDPS (o XSD dela os deixa no IBSCBS).
-    destinatario = pessoa_do_danfse(dps, "dest")
+    destinatario = pessoa_do_danfse(dps, "IBSCBS/dest")
   }
   y = desenhar_pessoa_do_danfse("PRESTADOR / FORNECEDOR", pessoa_do_danfse(dps, "prest", nota, informacao), y,
                                 "PRESTADOR / FORNECEDOR N\u00c3O IDENTIFICADO NA NFS-e", com_simples = TRUE, nota = nota)
   y = desenhar_pessoa_do_danfse("TOMADOR / ADQUIRENTE", tomador, y,
                                 "TOMADOR/ADQUIRENTE DA OPERA\u00c7\u00c3O N\u00c3O IDENTIFICADO NA NFS-e")
   # A nota 3: o indDest 0 diz que o destinatário é o próprio tomador (o leiaute não repete os dados dele).
-  if (identical(texto_pelo_caminho(dps, "IBSCBS/indDest|indDest"), "0")) {
+  if (identical(texto_pelo_caminho(dps, "indDest|IBSCBS/indDest"), "0")) {
     y = desenhar_linha_unica_do_danfse("O DESTINAT\u00c1RIO \u00c9 O PR\u00d3PRIO TOMADOR/ADQUIRENTE DA OPERA\u00c7\u00c3O", y)
   } else {
     y = desenhar_pessoa_do_danfse("DESTINAT\u00c1RIO DA OPERA\u00c7\u00c3O", destinatario, y,

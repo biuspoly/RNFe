@@ -4,9 +4,9 @@
 \alias{nfse_dps_montar}
 \title{Montar uma DPS da NFS-e Nacional}
 \source{
-Os schemas da NFS-e Nacional da Produção Restrita (NT SE/CGNFS-e
-009, pacote de 20/10/2026, \code{DPS_v1.01.xsd}) e o Anexo I do leiaute da DPS
-(a formação do identificador da DPS e a regra E0004).
+Os schemas da NFS-e Nacional da Produção Restrita (leiaute 1.02,
+NT SE/CGNFS-e 009 v1.02, pacote de 08/12/2026, \code{DPS_v1.02.xsd}) e o Anexo
+I do leiaute da DPS (a formação do identificador da DPS e a regra E0004).
 }
 \usage{
 nfse_dps_montar(dps, manter_vazios = FALSE, ambiente = "homologacao")
@@ -35,7 +35,10 @@ que acompanha o pacote, e o resultado é conferido nele.
 }
 \details{
 Na homologação (a Produção Restrita da NFS-e Nacional), a montagem segue o
-schema que a Produção Restrita usa, o da NT SE/CGNFS-e 009 (de 20/10/2026).
+schema que a Produção Restrita usa, o do leiaute 1.02 (NT SE/CGNFS-e 009
+v1.02, pacote de 08/12/2026). Nele, o \code{indDest} (se o destinatário do
+serviço é o próprio tomador, 0, ou outro, 1, com o grupo \code{dest}) fica no
+\code{infDPS}, logo depois do \code{toma}, e é obrigatório em toda DPS.
 
 O RNFe completa sozinho o que não vier: o \code{tpAmb} do ambiente, a versão do
 leiaute, o campo obrigatório que só aceita um valor e o \code{Id}: "DPS", o
@@ -44,14 +47,16 @@ emitente da DPS (o prestador, o tomador ou o intermediário, pelo \code{tpEmit};
 o CPF com zeros à esquerda), a série (5 posições) e o número (15).
 }
 \examples{
-# A DPS de uma NFS-e da versão 1.01 de produção, passada para o leiaute da
-# NT 009: a finalidade sai do IBSCBS para o infDPS, e o CST e a
+# A DPS de uma NFS-e da versão 1.01 de produção, passada para o leiaute
+# 1.02: a finalidade e o indDest saem do IBSCBS para o infDPS, e o CST e a
 # classificação saem do gIBSCBS.
 dps = xml_para_lista(system.file("exemplos", "nfse_sp_v101.xml", package = "RNFe"))
 dps$nDPS = 2
 dps$Id = NULL   # sai dos campos
 dps$finNFSe = dps$IBSCBS$finNFSe
 dps$IBSCBS$finNFSe = NULL
+dps$indDest = dps$IBSCBS$indDest
+dps$IBSCBS$indDest = NULL
 dps$IBSCBS$valores$trib = dps$IBSCBS$valores$trib$gIBSCBS
 montada = nfse_dps_montar(dps)
 substr(montada, 1, 120)

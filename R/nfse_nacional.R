@@ -8,7 +8,9 @@ NULL
 
 # Os endereços de cada ambiente: a Sefin Nacional (gera e consulta a NFS-e) e o ADN dos contribuintes (guarda e
 # distribui as NFS-e e os eventos). Da página "APIs - Prod. Restrita e Produção" do gov.br/nfse e das especificações
-# OpenAPI de cada uma (lidas em 04/11/2026).
+# OpenAPI de cada uma (lidas em 04/11/2026). A produção roda dois endereços lado a lado desde a NT 009 (o leiaute 1.01
+# e, em /v2, o 1.02: o Manual dos Contribuintes da API do ADN, v1.2 de 09/12/2026); a Produção Restrita tem um só, que
+# recebe o 1.02 (conferido em 30/12/2026: /v2 lá não existe).
 ENDERECOS_DA_NFSE_NACIONAL = utils::read.table(header = TRUE, sep = ";", strip.white = TRUE, stringsAsFactors = FALSE, text = "
 ambiente    ; sefin                                                    ; adn
 homologacao ; https://sefin.producaorestrita.nfse.gov.br/SefinNacional ; https://adn.producaorestrita.nfse.gov.br/contribuintes
@@ -21,8 +23,8 @@ AMBIENTE_NA_RESPOSTA_DO_ADN = c(homologacao = "HOMOLOGACAO")
 # ano e mês (4), o código (9) e o dígito (1). Com o CNPJ alfanumérico (tipo 2), a inscrição tem letras: assim nos
 # identificadores do evento e do pedido de registro (TSIdEvento, TSIdPedRegEvt) da Produção Restrita. O TSChaveNFSe de
 # lá põe as letras nas posições 7 a 20, fora da regra de formação: vale a regra. Desde a NT SE/CGNFS-e 009 v1.02
-# (item 2.17, 02/12/2026; TSChaveNFSe do tiposSimples_v1.02) o código é a série da DPS (5) e um aleatório de 4
-# posições que pode ter letra (46 a 49).
+# (item 2.17, de 23/10/2026; TSChaveNFSe do tiposSimples_v1.02, pacote de 08/12/2026) o código é a série da DPS (5) e
+# um aleatório de 4 posições que pode ter letra (46 a 49).
 FORMATO_DA_CHAVE_DA_NFSE = "^[0-9]{8}(1[0-9]{14}|2[0-9A-Z]{14})[0-9]{22}[0-9A-Z]{4}[0-9]$"
 
 # Os erros do ADN que querem dizer só "não há documento" (a tabela de mensagens da especificação do ADN Contribuintes).

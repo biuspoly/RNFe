@@ -164,9 +164,13 @@ vencimento da parcela antes da emissão (900). O desacordo de um CT-e
 inventado voltou "CT-e não consta na base de dados" (217): o evento passou pelo schema, pela assinatura e pelo órgão
 de recepção. Um MDF-e de carga própria foi autorizado (100), ganhou um condutor e foi encerrado (135 nos dois). Na
 Produção Restrita da NFS-e Nacional, uma NFS-e foi gerada (201) a partir de uma DPS montada sobre uma nota real e
-cancelada (201). A Produção Restrita já usa o leiaute da NT 009 (o XSD de 20/10/2026, com o `finNFSe` e outra ordem
-no `cServ`), que o pacote de schemas que o `nfse_ler()` segue ainda não traz; a série da DPS enviada por sistema
-próprio é outra que a do Emissor Nacional (a 70000 voltou E0010, a 1 passou).
+cancelada (201), no leiaute da NT 009 que ela usava então (o XSD de 20/10/2026, com o `finNFSe` e outra ordem no
+`cServ`); a série da DPS enviada por sistema próprio é outra que a do Emissor Nacional (a 70000 voltou E0010, a 1
+passou). Depois a Produção Restrita passou para o leiaute 1.02 (o pacote de schemas de 08/12/2026, o mesmo do segundo
+endereço da produção): a versão 1.02 na DPS e no pedido de cancelamento (o schema não aceita outra), o `indDest` no
+`infDPS`, logo depois do `toma`, e obrigatório, os condomínios, o comércio exterior com a DUIMP e a DU-E no lugar da
+DI e do RE. O `nfse_dps_montar()` e o `nfse_cancelar()` seguem esse leiaute; a DPS nele ainda não foi enviada à
+Produção Restrita.
 
 ## Em produção
 

@@ -35,7 +35,7 @@ REGRAS_DE_TIPO_BASICO = list(padroes_por_nivel = list(), padroes_originais = cha
 
 # Cada documento que o RNFe monta: a raiz, o elemento com o conteúdo (o assinado), o namespace, a pasta do schema em
 # inst/schemas e os arquivos principais (o do documento e os dos modais, que entram num xs:any). A DPS segue o schema
-# da Produção Restrita, que é a homologação da NFS-e Nacional.
+# da Produção Restrita, que é a homologação da NFS-e Nacional (o leiaute 1.02, o mesmo do "ambiente 2" da produção).
 DOCUMENTOS_PARA_MONTAR = list(
   "NF-e" = list(raiz = "NFe", conteudo = "infNFe", namespace = "http://www.portalfiscal.inf.br/nfe", pasta = "nfe",
                 arquivos = "nfe_v4.00.xsd"),
@@ -56,7 +56,7 @@ DOCUMENTOS_PARA_MONTAR = list(
                  arquivos = c("mdfe_v3.00.xsd", "mdfeModalRodoviario_v3.00.xsd", "mdfeModalAereo_v3.00.xsd",
                               "mdfeModalAquaviario_v3.00.xsd", "mdfeModalFerroviario_v3.00.xsd")),
   "DPS" = list(raiz = "DPS", conteudo = "infDPS", namespace = "http://www.sped.fazenda.gov.br/nfse",
-               pasta = "nfse_producao_restrita", arquivos = "DPS_v1.01.xsd")
+               pasta = "nfse_producao_restrita", arquivos = "DPS_v1.02.xsd")
 )
 # Os elementos assinados de cada documento e as raízes em que cada um fica (o infEvento do retorno do evento não
 # conta: ele é a resposta, não o documento).

@@ -7,7 +7,7 @@ NULL
 
 NAMESPACE_DA_NFSE = "http://www.sped.fazenda.gov.br/nfse"
 
-# Os motivos do cancelamento (TSCodJustCanc do tiposSimples_v1.01.xsd).
+# Os motivos do cancelamento (TSCodJustCanc do tiposSimples_v1.02.xsd).
 MOTIVOS_DO_CANCELAMENTO_DA_NFSE = c(erro_na_emissao = "1", servico_nao_prestado = "2", outros = "9")
 
 #' Emitir uma NFS-e Nacional
@@ -15,8 +15,9 @@ MOTIVOS_DO_CANCELAMENTO_DA_NFSE = c(erro_na_emissao = "1", servico_nao_prestado 
 #' Manda a DPS (a Declaração de Prestação de Serviço) à Sefin Nacional, que
 #' gera a NFS-e na hora e a devolve. A DPS é assinada aqui com o certificado
 #' do prestador (com o SHA-256; a assinatura que já existia é trocada) e vai
-#' compactada, como a API pede. Monte a DPS pelo leiaute da NFS-e Nacional
-#' (`DPS_v1.01.xsd`), com o `tpAmb` 2.
+#' compactada, como a API pede. Monte a DPS pelo leiaute que a Produção
+#' Restrita usa, o 1.02 (`DPS_v1.02.xsd`; o [nfse_dps_montar()] segue ele),
+#' com o `tpAmb` 2.
 #'
 #' Por enquanto só a **Produção Restrita**, que é a homologação da NFS-e
 #' Nacional: a DPS com o `tpAmb` 1 nem é enviada.
@@ -31,7 +32,8 @@ MOTIVOS_DO_CANCELAMENTO_DA_NFSE = c(erro_na_emissao = "1", servico_nao_prestado 
 #' @seealso [nfse_cancelar()], [nfse_situacao()], [nfse_ler()]
 #' @source A especificação OpenAPI da Sefin Nacional na Produção Restrita
 #'   (`POST /nfse`, `NFSePostRequest` e as respostas); os schemas da NFS-e
-#'   Nacional, versão 1.01 (`DPS_v1.01.xsd`).
+#'   Nacional na Produção Restrita, versão 1.02 (`DPS_v1.02.xsd`, pacote de
+#'   08/12/2026).
 #' @examples
 #' \dontrun{
 #' emitida = nfse_emitir("dps.xml", "empresa.pfx", Sys.getenv("SENHA_DO_CERTIFICADO"))
@@ -86,8 +88,9 @@ nfse_emitir = function(dps, certificado, senha, ambiente = "homologacao") {
 #' @seealso [nfse_emitir()], [nfse_situacao()]
 #' @source A especificação OpenAPI da Sefin Nacional na Produção Restrita
 #'   (`POST /nfse/{chaveAcesso}/eventos`); o schema do pedido de registro de
-#'   evento da NFS-e Nacional, versão 1.01 (`pedRegEvento_v1.01.xsd` e o
-#'   `TE101101` de `tiposEventos_v1.01.xsd`).
+#'   evento da NFS-e Nacional na Produção Restrita, versão 1.02
+#'   (`pedRegEvento_v1.02.xsd` e o `TE101101` de `tiposEventos_v1.02.xsd`,
+#'   pacote de 08/12/2026).
 #' @examples
 #' \dontrun{
 #' nfse_cancelar("35503082211222333000181000000000012326101234567898", "erro_na_emissao",
@@ -110,8 +113,11 @@ nfse_cancelar = function(chave, motivo, justificativa, certificado, senha, ambie
   conferir_certificado(certificado, senha)
   autor = autor_informado_ou_do_certificado(NULL, certificado, senha, "autor")
   campo_do_autor = if (autor$tipo_documento == "CPF") "CPFAutor" else "CNPJAutor"
+  # A versão do pedido é a do leiaute (o TVerNFSe, o mesmo tipo da versão da DPS): o schema da Produção Restrita aceita
+  # uma só.
   pedido = paste0(
-    '<pedRegEvento xmlns="', NAMESPACE_DA_NFSE, '" versao="1.01"><infPedReg Id="PRE', chave_limpa, '101101"><tpAmb>',
+    '<pedRegEvento xmlns="', NAMESPACE_DA_NFSE, '" versao="', versao_do_schema_da_dps(), '"><infPedReg Id="PRE',
+    chave_limpa, '101101"><tpAmb>',
     AMBIENTES_LIBERADOS[[ambiente]], "</tpAmb><verAplic>RNFe</verAplic><dhEvento>", data_hora_do_evento(Sys.time()),
     "</dhEvento><", campo_do_autor, ">", autor$documento, "</", campo_do_autor, "><chNFSe>", chave_limpa,
     "</chNFSe><e101101><xDesc>Cancelamento de NFS-e</xDesc><cMotivo>", MOTIVOS_DO_CANCELAMENTO_DA_NFSE[[motivo]],

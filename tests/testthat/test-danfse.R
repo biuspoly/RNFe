@@ -59,8 +59,8 @@ test_that("o DANFSe da nota no leiaute da NT 009: o destinat\u00e1rio, o CST e a
   expect_match(texto, "000 / 000001", fixed = TRUE)
   # A base do ISSQN desconta o vAjusteBCISSQN e o vCalcAjusteBCISSQN somados (100 + 100, item 2.3).
   expect_match(texto, "R$ 200,00", fixed = TRUE)
-  # O destinatário que não é o tomador: com o grupo dest no IBSCBS (o XSD) e no infDPS (o texto do item 2.11).
-  for (nota_com_destinatario in c(nfse_da_nt_009_com_destinatario(), nfse_da_nt_009_com_destinatario_no_infdps())) {
+  # O destinatário que não é o tomador: com o grupo dest no infDPS (o 1.02) e no IBSCBS (o XSD de 20/10/2026).
+  for (nota_com_destinatario in c(nfse_da_nt_009_com_destinatario(), nfse_do_xsd_de_20_10_com_destinatario_no_ibscbs())) {
     arquivo_com_destinatario = tempfile(fileext = ".pdf")
     danfse_pdf(nota_com_destinatario, arquivo_com_destinatario)
     texto_com_destinatario = texto_do_pdf(arquivo_com_destinatario)

@@ -94,34 +94,56 @@ test_that("a NFS-e 1.00: MEI, tomador pessoa f\u00edsica, desconto e o xOutInf n
   expect_true(is.na(nfse$valor_cbs))
 })
 
-# A nota no leiaute da NT 009 sai de helper-nfse_nt_009.R.
-test_that("a NFS-e no leiaute da NT 009: os campos que mudaram de lugar v\u00eam do lugar novo", {
+# A nota no leiaute 1.02 (NT 009) sai de helper-nfse_nt_009.R.
+test_that("a NFS-e no leiaute 1.02 (NT 009): vale no XSD da Produ\u00e7\u00e3o Restrita, e os campos que mudaram de lugar v\u00eam do lugar novo", {
   texto = nfse_no_leiaute_da_nt_009()
+  expect_identical(erros_no_schema_da_nfse(texto), character())
+  expect_identical(erros_no_schema_da_nfse(nfse_da_nt_009_com_destinatario()), character())
+  expect_identical(erros_no_schema_da_nfse(nfse_da_nt_009_com_imoveis()), character())
+  # O indDest é obrigatório no infDPS do 1.02: a nota sem ele não vale.
+  expect_true(length(erros_no_schema_da_nfse(trocar_uma_vez(texto, "        <indDest>0</indDest>\n", ""))) > 0)
   expect_false(grepl("<gIBSCBS>", texto, fixed = TRUE))
   expect_identical(lengths(regmatches(texto, gregexpr("<indDest>", texto, fixed = TRUE))), 1L)
   expect_true(grepl("<tpEmit>1</tpEmit>\n        <finNFSe>0</finNFSe>", texto, fixed = TRUE))
   nfse = nfse_ler(texto)$nfses
+  expect_identical(nfse$versao, "1.02")
   expect_identical(nfse$finalidade, 0L)
   expect_identical(nfse$destinatario_indicador, 0L)
   expect_identical(nfse$cst_ibs_cbs, "000")
   expect_identical(nfse$classificacao_ibs_cbs, "000001")
   expect_equal(nfse$deducao_valor, 100)
   expect_equal(nfse$deducao_calculada, 100)
-  # O destinatário que não é o tomador: com o grupo dest no IBSCBS, como no XSD, e no infDPS, como no item 2.11.
+  # O destinatário que não é o tomador: com o grupo dest no infDPS, como no 1.02, e no IBSCBS, como no XSD de 20/10.
   com_destinatario = nfse_ler(nfse_da_nt_009_com_destinatario())$nfses
   expect_identical(com_destinatario$destinatario_indicador, 1L)
   expect_identical(com_destinatario$destinatario_documento, "11444777000161")
   expect_identical(com_destinatario$destinatario_nome, "DESTINATARIO DE TESTE")
-  com_destinatario_no_infdps = nfse_ler(nfse_da_nt_009_com_destinatario_no_infdps())$nfses
-  expect_identical(com_destinatario_no_infdps$destinatario_indicador, 1L)
-  expect_identical(com_destinatario_no_infdps$destinatario_documento, "11444777000161")
-  expect_identical(com_destinatario_no_infdps$destinatario_nome, "DESTINATARIO DE TESTE")
+  com_destinatario_no_ibscbs = nfse_ler(nfse_do_xsd_de_20_10_com_destinatario_no_ibscbs())$nfses
+  expect_identical(com_destinatario_no_ibscbs$destinatario_indicador, 1L)
+  expect_identical(com_destinatario_no_ibscbs$destinatario_documento, "11444777000161")
+  expect_identical(com_destinatario_no_ibscbs$destinatario_nome, "DESTINATARIO DE TESTE")
   com_percentual = trocar_uma_vez(texto, "<vAjusteBCISSQN>100.00</vAjusteBCISSQN>", "<pAjusteBCISSQN>10.00</pAjusteBCISSQN>")
   expect_equal(nfse_ler(com_percentual)$nfses$deducao_percentual, 10)
   # O resto da nota sai igual ao do leiaute de antes.
   de_antes = nfse_ler(NFSE_SP)$nfses
-  mudaram = c("deducao_valor", "deducao_calculada", "arquivo")
+  mudaram = c("versao", "deducao_valor", "deducao_calculada", "arquivo")
   expect_identical(nfse[, setdiff(names(nfse), mudaram)], de_antes[, setdiff(names(de_antes), mudaram)])
+})
+
+test_that("a NFS-e 1.02: a vers\u00e3o da calculadora do IBS e da CBS e o representante do emitente", {
+  texto = trocar_uma_vez(nfse_no_leiaute_da_nt_009(), "    <ambGer>2</ambGer>\n",
+                         "    <ambGer>2</ambGer>\n    <verCalcIBSCBS>1.0.3</verCalcIBSCBS>\n")
+  texto = trocar_uma_vez(texto, "    </emit>\n",
+                         "    </emit>\n    <emitRepres>\n      <indRepresentacao>2</indRepresentacao>\n      <CPF>12345678909</CPF>\n    </emitRepres>\n")
+  expect_identical(erros_no_schema_da_nfse(texto), character())
+  nfse = nfse_ler(texto)$nfses
+  expect_identical(nfse$versao_calculadora_ibs_cbs, "1.0.3")
+  expect_identical(nfse$representante_indicador, 2L)
+  expect_identical(nfse$representante_documento, "12345678909")
+  sem_eles = nfse_ler(NFSE_SP)$nfses
+  expect_true(is.na(sem_eles$versao_calculadora_ibs_cbs))
+  expect_true(is.na(sem_eles$representante_indicador))
+  expect_true(is.na(sem_eles$representante_documento))
 })
 
 test_that("a tabela campos tem todos os campos, sem a assinatura", {

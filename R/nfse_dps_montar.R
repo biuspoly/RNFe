@@ -1,6 +1,7 @@
 # A montagem da DPS (a Declaração de Prestação de Serviço, que a Sefin Nacional transforma em NFS-e) pelo schema do
-# leiaute. Na homologação, a Produção Restrita usa o leiaute que vem (o da NT 009, em inst/schemas/nfse_producao_restrita),
-# e é ele que a montagem segue; a produção, quando for liberada, segue o de inst/schemas/nfse.
+# leiaute. Na homologação, a Produção Restrita usa o leiaute 1.02 (o da NT 009, em inst/schemas/nfse_producao_restrita),
+# e é ele que a montagem segue. A produção recebe o 1.01 e o 1.02, cada um no seu endereço; quando for liberada, a
+# escolha entre os dois entra aqui.
 
 #' @include montar.R nfse_emitir.R
 NULL
@@ -19,7 +20,10 @@ GRUPO_DO_EMITENTE_DA_DPS = c("1" = "prest", "2" = "toma", "3" = "interm")
 #' que acompanha o pacote, e o resultado é conferido nele.
 #'
 #' Na homologação (a Produção Restrita da NFS-e Nacional), a montagem segue o
-#' schema que a Produção Restrita usa, o da NT SE/CGNFS-e 009 (de 20/10/2026).
+#' schema que a Produção Restrita usa, o do leiaute 1.02 (NT SE/CGNFS-e 009
+#' v1.02, pacote de 08/12/2026). Nele, o `indDest` (se o destinatário do
+#' serviço é o próprio tomador, 0, ou outro, 1, com o grupo `dest`) fica no
+#' `infDPS`, logo depois do `toma`, e é obrigatório em toda DPS.
 #'
 #' O RNFe completa sozinho o que não vier: o `tpAmb` do ambiente, a versão do
 #' leiaute, o campo obrigatório que só aceita um valor e o `Id`: "DPS", o
@@ -32,18 +36,20 @@ GRUPO_DO_EMITENTE_DA_DPS = c("1" = "prest", "2" = "toma", "3" = "interm")
 #' @return O XML da DPS (o elemento `DPS`, ainda sem a assinatura), num texto:
 #'   pronto para o [nfse_emitir()], que assina e envia.
 #' @seealso [xml_para_lista()], [nfse_emitir()], [nfse_ler()]
-#' @source Os schemas da NFS-e Nacional da Produção Restrita (NT SE/CGNFS-e
-#'   009, pacote de 20/10/2026, `DPS_v1.01.xsd`) e o Anexo I do leiaute da DPS
-#'   (a formação do identificador da DPS e a regra E0004).
+#' @source Os schemas da NFS-e Nacional da Produção Restrita (leiaute 1.02,
+#'   NT SE/CGNFS-e 009 v1.02, pacote de 08/12/2026, `DPS_v1.02.xsd`) e o Anexo
+#'   I do leiaute da DPS (a formação do identificador da DPS e a regra E0004).
 #' @examples
-#' # A DPS de uma NFS-e da versão 1.01 de produção, passada para o leiaute da
-#' # NT 009: a finalidade sai do IBSCBS para o infDPS, e o CST e a
+#' # A DPS de uma NFS-e da versão 1.01 de produção, passada para o leiaute
+#' # 1.02: a finalidade e o indDest saem do IBSCBS para o infDPS, e o CST e a
 #' # classificação saem do gIBSCBS.
 #' dps = xml_para_lista(system.file("exemplos", "nfse_sp_v101.xml", package = "RNFe"))
 #' dps$nDPS = 2
 #' dps$Id = NULL   # sai dos campos
 #' dps$finNFSe = dps$IBSCBS$finNFSe
 #' dps$IBSCBS$finNFSe = NULL
+#' dps$indDest = dps$IBSCBS$indDest
+#' dps$IBSCBS$indDest = NULL
 #' dps$IBSCBS$valores$trib = dps$IBSCBS$valores$trib$gIBSCBS
 #' montada = nfse_dps_montar(dps)
 #' substr(montada, 1, 120)
@@ -58,7 +64,8 @@ nfse_dps_montar = function(dps, manter_vazios = FALSE, ambiente = "homologacao")
 }
 
 # A versão do leiaute da DPS (o atributo versao do elemento DPS, fora do infDPS) é a do arquivo do schema que o pacote
-# traz (DPS_v1.01.xsd): o tipo dela aceita 1.00 e 1.01, e a montagem segue o schema que tem.
+# traz (DPS_v1.02.xsd): o tipo dela (TVerNFSe) aceita só 1.02, e a montagem segue o schema que tem. O pedido de registro
+# de evento usa o mesmo tipo.
 versao_do_schema_da_dps = function() {
   sub("^.*_v([0-9]+\\.[0-9]+)\\.xsd$", "\\1", DOCUMENTOS_PARA_MONTAR[["DPS"]]$arquivos[1])
 }

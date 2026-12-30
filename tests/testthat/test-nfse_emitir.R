@@ -2,7 +2,7 @@
 # (05/11/2026, quando o RNFe gerou e cancelou uma NFS-e de teste por lá), com os dados fictícios dos exemplos.
 CERTIFICADO_DA_NFSE = test_path("certificados", "pessoa_juridica.pfx")
 CHAVE_DA_NFSE_DE_SP = "35503082211222333000181000000000012326101234567898"
-DPS_DE_TESTE = paste0('<DPS xmlns="http://www.sped.fazenda.gov.br/nfse" versao="1.01"><infDPS Id="DPS35503082112223330001810',
+DPS_DE_TESTE = paste0('<DPS xmlns="http://www.sped.fazenda.gov.br/nfse" versao="1.02"><infDPS Id="DPS35503082112223330001810',
                       '0001000000000000001"><tpAmb>2</tpAmb><serie>1</serie><nDPS>1</nDPS></infDPS></DPS>')
 
 texto_do_exemplo_da_nfse = function(nome) {
@@ -91,6 +91,11 @@ test_that("o cancelamento: o pedido de registro assinado e o evento que o evento
   expect_match(pedido, "<CNPJAutor>11222333000181</CNPJAutor>", fixed = TRUE)
   expect_match(pedido, "<cMotivo>1</cMotivo><xMotivo>VALOR DO SERVICO INFORMADO ERRADO</xMotivo>", fixed = TRUE)
   expect_match(pedido, "xmldsig-more#rsa-sha256", fixed = TRUE)
+  # O pedido vale no schema da Produção Restrita (o leiaute 1.02, que só aceita a versão 1.02).
+  expect_match(pedido, '<pedRegEvento xmlns="http://www.sped.fazenda.gov.br/nfse" versao="1.02">', fixed = TRUE)
+  schema = xml2::read_xml(system.file("schemas", "nfse_producao_restrita", "pedRegEvento_v1.02.xsd", package = "RNFe"))
+  validacao = xml2::xml_validate(xml2::read_xml(pedido), schema)
+  expect_identical(attr(validacao, "errors"), character())
 })
 
 test_that("os erros antes de qualquer conex\u00e3o", {

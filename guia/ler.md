@@ -142,18 +142,22 @@ lida$campos     # todos os campos, um por linha, com o caminho (deduções, obra
 lida$arquivos   # o que foi lido, e o motivo de cada arquivo que não deu
 ```
 
-Lê a NFS-e do padrão nacional (leiautes 1.00 e 1.01) pelo schema oficial mais recente
-(NFSe-ESQUEMAS_XSD-v1.01, de 09/02/2026), com a chave de acesso de 50 posições. Junta o que quem emitiu
+Lê a NFS-e do padrão nacional (leiautes 1.00, 1.01 e 1.02) pelos schemas oficiais
+(NFSe-ESQUEMAS_XSD-v1.01, de 09/02/2026, e NFSe-ESQUEMAS_XSD-v1.02, de 08/12/2026), com a chave de acesso de 50
+posições. Junta o que quem emitiu
 declarou (a DPS) e o que o sistema nacional calculou (ISSQN, valor líquido, IBS e CBS). Conferido com 11 mil NFS-e
 reais (que não estão no repositório), contra outro sistema e contra um segundo leitor do XML: os campos comparados
 bateram em todas.
 
-Lê também a nota no leiaute da Nota Técnica SE/CGNFS-e 009, que a Produção Restrita já usa: onde ela mudou um campo
-de lugar (a finalidade, o destinatário, o CST e a classificação do IBS e da CBS, as deduções do ISSQN), a coluna vem
-de onde o campo estiver, conferido no schema oficial dela na Produção Restrita (NFSe-ESQUEMAS_XSD-PRODREST-v1.01, de
-20/10/2026). O destinatário fica no `IBSCBS` nesse schema e no `infDPS` no texto da NT, e vale nos dois lugares. Os
-códigos novos que o texto da NT descreve (a NFS-e de crédito e de débito, o optante pendente do Simples) ainda não
-estão no schema, que só aceita a finalidade 0 e o regime do Simples de 1 a 3: entram quando ele aceitar.
+O leiaute 1.02 é o da Nota Técnica SE/CGNFS-e 009 (v1.02, de 23/10/2026), que a Produção Restrita usa e que a
+produção recebe num segundo endereço, ao lado do 1.01. Onde ele mudou um campo de lugar (a finalidade, o
+destinatário, o CST e a classificação do IBS e da CBS, as deduções do ISSQN), a coluna vem de onde o campo estiver. O
+schema anterior da Produção Restrita (de 20/10/2026) deixava o destinatário no `IBSCBS`; a nota gerada nele também é
+lida. Do 1.02 vêm ainda a versão da calculadora do IBS e da CBS (`versao_calculadora_ibs_cbs`) e o representante que
+emitiu a nota em nome do emitente (`representante_indicador`, `representante_documento`); os condomínios, o comércio
+exterior com a DUIMP e a DU-E e o município do evento ficam na tabela `campos`. Os códigos novos que o texto da NT
+descreve (a NFS-e de crédito e de débito, o optante pendente do Simples) ainda não estão no schema, que no 1.02 segue
+aceitando só a finalidade 0 e o regime do Simples de 1 a 3: entram quando ele aceitar.
 
 No MDF-e e na NFS-e a tabela `campos` vem por padrão (`todos_os_campos = FALSE` a deixa de fora); na NF-e e
 no CT-e, que já têm tabelas para quase tudo, só com `todos_os_campos = TRUE`.

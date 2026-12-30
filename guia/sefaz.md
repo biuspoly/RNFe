@@ -81,8 +81,10 @@ a nota, e o ADN, o Ambiente de Dados Nacional, que guarda e distribui), com o me
 (precisa do pacote `jsonlite`). O ambiente de teste lá se chama **Produção Restrita**, e é ele que o RNFe usa com
 `ambiente = "homologacao"`. A NFS-e não tem código de situação: o cancelamento e os outros fatos vêm em eventos. Só
 quem aparece na nota consegue consultá-la. A chave de 50 posições aceita letra no CNPJ do emitente e, pela NT
-SE/CGNFS-e 009 v1.02 (item 2.17, de 02/12/2026), nas posições 46 a 49: o antigo código de 9 números virou a série da
-DPS (5) e um aleatório de 4 letras ou números. O DANFSe oficial não é mais baixado do sistema nacional: a API dele foi
+SE/CGNFS-e 009 v1.02 (item 2.17, de 23/10/2026), nas posições 46 a 49: o antigo código de 9 números virou a série da
+DPS (5) e um aleatório de 4 letras ou números. Desde essa NT, a produção recebe dois leiautes lado a lado, cada um num
+endereço (o 1.01 e, em `/v2`, o 1.02); a Produção Restrita tem um endereço só, que recebe o 1.02, e é ele que o RNFe
+monta e manda. O DANFSe oficial não é mais baixado do sistema nacional: a API dele foi
 desativada em 03/08/2026, e pela NT 008/2026 cada sistema gera o seu. A distribuição foi conferida na Produção
 Restrita em 10/11/2026 com documentos de verdade (a NFS-e gerada e cancelada no teste da emissão): os dois vieram,
 com o XML descompactado lido pelo `nfse_ler()` e pelo `eventos_ler()`, a chave certa e a data de geração a menos de

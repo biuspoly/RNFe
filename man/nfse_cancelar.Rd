@@ -6,8 +6,9 @@
 \source{
 A especificação OpenAPI da Sefin Nacional na Produção Restrita
 (\code{POST /nfse/{chaveAcesso}/eventos}); o schema do pedido de registro de
-evento da NFS-e Nacional, versão 1.01 (\code{pedRegEvento_v1.01.xsd} e o
-\code{TE101101} de \code{tiposEventos_v1.01.xsd}).
+evento da NFS-e Nacional na Produção Restrita, versão 1.02
+(\code{pedRegEvento_v1.02.xsd} e o \code{TE101101} de \code{tiposEventos_v1.02.xsd},
+pacote de 08/12/2026).
 }
 \usage{
 nfse_cancelar(

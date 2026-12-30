@@ -1,10 +1,10 @@
-# Leitura do XML da NFS-e Nacional (padrão nacional, leiautes 1.00 e 1.01) em tabelas. Os caminhos seguem o
-# schema oficial do portal da NFS-e (NFSe-ESQUEMAS_XSD-v1.01-20260209, que traz as duas versões) e, onde a NT
-# SE/CGNFS-e 009 (v1.01) mudou o campo de lugar, o caminho novo também, conferido no XSD oficial da Produção Restrita
-# (NFSe-ESQUEMAS_XSD-PRODREST-v1.01-20261020): a finalidade foi para o infDPS (item 2.2), o CST e a classificação do
-# IBS e da CBS saíram do gIBSCBS (item 2.16), a dedução do ISSQN foi para o vAjusteBC e o vCalcDR virou
-# vCalcAjusteBCISSQN (item 2.3). O indDest e o dest: o texto do item 2.11 põe no infDPS, o XSD deixa no IBSCBS; valem
-# os dois lugares.
+# Leitura do XML da NFS-e Nacional (padrão nacional, leiautes 1.00, 1.01 e 1.02) em tabelas. Os caminhos seguem o
+# schema oficial do portal da NFS-e (NFSe-ESQUEMAS_XSD-v1.01-20260209, que traz as versões 1.00 e 1.01) e, onde a NT
+# SE/CGNFS-e 009 mudou o campo de lugar, o caminho novo também, conferido no XSD oficial do leiaute 1.02 (o pacote de
+# 08/12/2026, o mesmo da Produção Restrita e do "ambiente 2" da produção): a finalidade foi para o infDPS (item 2.2), o
+# CST e a classificação do IBS e da CBS saíram do gIBSCBS (item 2.16), a dedução do ISSQN foi para o vAjusteBC e o
+# vCalcDR virou vCalcAjusteBCISSQN (item 2.3), e o indDest e o dest foram para o infDPS (item 2.11). O XSD anterior da
+# Produção Restrita (20/10/2026) deixava o indDest e o dest no IBSCBS: valem os dois lugares.
 
 #' @include ler_xml.R
 NULL
@@ -21,6 +21,7 @@ numero_dfse                         nDFSe                                       
 situacao                            cStat                                                                                       inteiro
 processamento                       dhProc                                                                                      data_hora
 ambiente_gerador                    ambGer                                                                                      inteiro
+versao_calculadora_ibs_cbs          verCalcIBSCBS                                                                               texto
 tipo_emissao                        tpEmis                                                                                      inteiro
 processo_emissao                    procEmi                                                                                     inteiro
 emissao                             DPS/infDPS/dhEmi                                                                            data_hora
@@ -45,6 +46,8 @@ emitente_fantasia                   emit/xFant                                  
 emitente_im                         emit/IM                                                                                     texto
 emitente_codigo_municipio           emit/enderNac/cMun                                                                          texto
 emitente_uf                         emit/enderNac/UF                                                                            texto
+representante_indicador             emitRepres/indRepresentacao                                                                 inteiro
+representante_documento             emitRepres/CNPJ|emitRepres/CPF                                                              texto
 prestador_documento                 DPS/infDPS/prest/CNPJ|DPS/infDPS/prest/CPF|DPS/infDPS/prest/NIF                             texto
 prestador_nome                      DPS/infDPS/prest/xNome                                                                      texto
 prestador_im                        DPS/infDPS/prest/IM                                                                         texto
@@ -128,11 +131,15 @@ outras_informacoes                  xOutInf|valores/xOutInf                     
 #' linha: deduções, obra, comércio exterior...) e `arquivos` (o que foi lido e
 #' o motivo do que não deu).
 #'
-#' Lê os leiautes 1.00 e 1.01 (raiz `NFSe`), de um arquivo, de vários de uma
-#' vez ou do próprio texto do XML. Também lê a nota no leiaute da NT
-#' SE/CGNFS-e 009, que a Produção Restrita já usa: onde ela mudou um campo de
+#' Lê os leiautes 1.00, 1.01 e 1.02 (raiz `NFSe`), de um arquivo, de vários
+#' de uma vez ou do próprio texto do XML. O 1.02 é o da NT SE/CGNFS-e 009,
+#' que a Produção Restrita usa e que a produção usa num segundo endereço, ao
+#' lado do 1.01: onde ele mudou um campo de
 #' lugar (a finalidade, o destinatário, o CST e a classificação do IBS e da
-#' CBS, a dedução do ISSQN), a coluna vem de onde o campo estiver. Na NT 009,
+#' CBS, a dedução do ISSQN), a coluna vem de onde o campo estiver. Do 1.02
+#' também vêm a versão da calculadora do IBS e da CBS que gerou a nota e o
+#' representante (o procurador, o representante legal ou o CNPJ raiz) que a
+#' emitiu em nome do emitente. Na NT 009,
 #' a `deducao_calculada` (o `vCalcAjusteBCISSQN`, antes `vCalcDR`) soma também
 #' os ajustes por documento, e a base do ISSQN desconta a `deducao_valor` e a
 #' `deducao_calculada` somadas (antes, uma ou a outra). Os campos novos dela (as notas de ajuste, o grupo
@@ -181,8 +188,11 @@ outras_informacoes                  xOutInf|valores/xOutInf                     
 #'   `todos_os_campos = TRUE`) e `arquivos`.
 #' @source Schema oficial da NFS-e Nacional, pacote NFSe-ESQUEMAS_XSD-v1.01-20260209,
 #'   publicado na documentação técnica do portal da NFS-e (gov.br/nfse); Nota
-#'   Técnica SE/CGNFS-e 009, versão 1.01 (itens 2.2, 2.3, 2.11 e 2.16), e o schema
-#'   dela na Produção Restrita, pacote NFSe-ESQUEMAS_XSD-PRODREST-v1.01-20261020.
+#'   Técnica SE/CGNFS-e 009, versão 1.02, de 23/10/2026 (itens 2.2, 2.3, 2.9,
+#'   2.11, 2.16 e 2.18), e o schema do leiaute 1.02, pacote
+#'   NFSe-ESQUEMAS_XSD-v1.02-20261208 (o mesmo da Produção Restrita); o schema
+#'   anterior da Produção Restrita, de 20/10/2026, para o destinatário no
+#'   IBSCBS.
 #' @examples
 #' nfse = system.file("exemplos", "nfse_sp_v101.xml", package = "RNFe")
 #' lida = nfse_ler(nfse)

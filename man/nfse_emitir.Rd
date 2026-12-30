@@ -6,7 +6,8 @@
 \source{
 A especificação OpenAPI da Sefin Nacional na Produção Restrita
 (\code{POST /nfse}, \code{NFSePostRequest} e as respostas); os schemas da NFS-e
-Nacional, versão 1.01 (\code{DPS_v1.01.xsd}).
+Nacional na Produção Restrita, versão 1.02 (\code{DPS_v1.02.xsd}, pacote de
+08/12/2026).
 }
 \usage{
 nfse_emitir(dps, certificado, senha, ambiente = "homologacao")
@@ -33,8 +34,9 @@ gerada), \code{ambiente}, \code{situacao_http} (201 quando a nota foi gerada),
 Manda a DPS (a Declaração de Prestação de Serviço) à Sefin Nacional, que
 gera a NFS-e na hora e a devolve. A DPS é assinada aqui com o certificado
 do prestador (com o SHA-256; a assinatura que já existia é trocada) e vai
-compactada, como a API pede. Monte a DPS pelo leiaute da NFS-e Nacional
-(\code{DPS_v1.01.xsd}), com o \code{tpAmb} 2.
+compactada, como a API pede. Monte a DPS pelo leiaute que a Produção
+Restrita usa, o 1.02 (\code{DPS_v1.02.xsd}; o \code{\link[=nfse_dps_montar]{nfse_dps_montar()}} segue ele),
+com o \code{tpAmb} 2.
 }
 \details{
 Por enquanto só a \strong{Produção Restrita}, que é a homologação da NFS-e
