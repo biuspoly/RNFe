@@ -432,6 +432,11 @@ test_that("a chave da NFS-e com letras no lugar do CNPJ (o alfanum\u00e9rico) va
   # Letras só no CNPJ (o tipo de inscrição 2); no CPF (o 1), não.
   expect_false(grepl(FORMATO_DA_CHAVE_DA_NFSE, "35503082112ABC34501DE35000000000012326101234567898"))
   expect_true(grepl(FORMATO_DA_CHAVE_DA_NFSE, CHAVE_DA_NFSE_DE_EXEMPLO))
+  # NT 009 v1.02: a série da DPS (5) e o aleatório com letra (46 a 49); o dígito (50) continua número.
+  expect_true(grepl(FORMATO_DA_CHAVE_DA_NFSE, "355030822112223330001810000000000123261200001A7K28"))
+  expect_true(grepl(FORMATO_DA_CHAVE_DA_NFSE, "35503082212ABC34501DE35000000000012326120000112AB8"))
+  expect_false(grepl(FORMATO_DA_CHAVE_DA_NFSE, "3550308221122233300018100000000001232612000A1A7K28"))
+  expect_false(grepl(FORMATO_DA_CHAVE_DA_NFSE, "355030822112223330001810000000000123261200001A7K2Z"))
   pedidos = character()
   httr2::local_mocked_responses(function(req) {
     pedidos <<- c(pedidos, req$url)

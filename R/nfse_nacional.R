@@ -20,8 +20,10 @@ AMBIENTE_NA_RESPOSTA_DO_ADN = c(homologacao = "HOMOLOGACAO")
 # A chave da NFS-e: o município (7), o ambiente gerador (1), o tipo de inscrição (1), a inscrição (14), o número (13), o
 # ano e mês (4), o código (9) e o dígito (1). Com o CNPJ alfanumérico (tipo 2), a inscrição tem letras: assim nos
 # identificadores do evento e do pedido de registro (TSIdEvento, TSIdPedRegEvt) da Produção Restrita. O TSChaveNFSe de
-# lá põe as letras nas posições 7 a 20, fora da regra de formação: vale a regra.
-FORMATO_DA_CHAVE_DA_NFSE = "^[0-9]{8}(1[0-9]{14}|2[0-9A-Z]{14})[0-9]{27}$"
+# lá põe as letras nas posições 7 a 20, fora da regra de formação: vale a regra. Desde a NT SE/CGNFS-e 009 v1.02
+# (item 2.17, 02/12/2026; TSChaveNFSe do tiposSimples_v1.02) o código é a série da DPS (5) e um aleatório de 4
+# posições que pode ter letra (46 a 49).
+FORMATO_DA_CHAVE_DA_NFSE = "^[0-9]{8}(1[0-9]{14}|2[0-9A-Z]{14})[0-9]{22}[0-9A-Z]{4}[0-9]$"
 
 # Os erros do ADN que querem dizer só "não há documento" (a tabela de mensagens da especificação do ADN Contribuintes).
 # Outro erro com a mesma situação, como o E2241 (a nota não cita quem pergunta), é problema: os eventos não foram vistos.
