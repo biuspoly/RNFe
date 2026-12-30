@@ -10,20 +10,22 @@ marca_dagua_do_pdf = function(arquivo) {
   paste(da_marca$text[order(da_marca$x)], collapse = "")
 }
 
-test_that("o DANFSe v2.0: uma folha, o QR-Code da consulta, os blocos e a marca da Produ\u00e7\u00e3o Restrita", {
+test_that("o DANFSe v2.1: uma folha, o QR-Code da consulta, os blocos e a marca da Produ\u00e7\u00e3o Restrita", {
   skip_if_not_installed("pdftools")
   skip_if_not_installed("qrcode")
   arquivo = tempfile(fileext = ".pdf")
   expect_identical(danfse_pdf(system.file("exemplos", "nfse_sp_v101.xml", package = "RNFe"), arquivo), arquivo)
   expect_identical(pdftools::pdf_info(arquivo)$pages, 1L)
   texto = texto_do_pdf(arquivo)
-  expect_match(texto, "DANFSe v2.0", fixed = TRUE)
+  expect_match(texto, "DANFSe v2.1", fixed = TRUE)
+  expect_false(grepl("DANFSe Especial", texto, fixed = TRUE))
   expect_match(texto, "SEM VALIDADE JUR\u00cdDICA", fixed = TRUE)
   expect_match(texto, "35503082211222333000181000000000012326101234567898", fixed = TRUE)
   expect_match(texto, "11.222.333/0001-81", fixed = TRUE)
   expect_match(texto, "S\u00e3o Paulo / SP", fixed = TRUE)
   expect_match(texto, "R$ 1.010,00", fixed = TRUE)
-  # As exclusões da base do IBS e da CBS: o ISSQN, o PIS e a COFINS da nota (20 + 6,50 + 30).
+  # Os ajustes da base do IBS e da CBS: o ISSQN, o PIS e a COFINS da nota (20 + 6,50 + 30).
+  expect_match(texto, "Ajustes da Base de C\u00e1lculo Base de C\u00e1lculo Ap\u00f3s Ajustes", fixed = TRUE)
   expect_match(texto, "R$ 56,50", fixed = TRUE)
   # O indDest 0: o destinatário é o próprio tomador (a nota 3 da NT 008).
   expect_match(texto, "O DESTINAT\u00c1RIO \u00c9 O PR\u00d3PRIO TOMADOR/ADQUIRENTE DA OPERA\u00c7\u00c3O", fixed = TRUE)
@@ -57,8 +59,17 @@ test_that("o DANFSe da nota no leiaute da NT 009: o destinat\u00e1rio, o CST e a
   # O indDest 0: o destinatário é o próprio tomador.
   expect_match(texto, "O DESTINAT\u00c1RIO \u00c9 O PR\u00d3PRIO TOMADOR/ADQUIRENTE DA OPERA\u00c7\u00c3O", fixed = TRUE)
   expect_match(texto, "000 / 000001", fixed = TRUE)
-  # A base do ISSQN desconta o vAjusteBCISSQN e o vCalcAjusteBCISSQN somados (100 + 100, item 2.3).
+  # O total de ajustes do ISSQN soma o vAjusteBCISSQN e o vCalcAjusteBCISSQN (100 + 100, a versão 1.03.01 da NT 008).
+  expect_match(texto, "Total de Ajustes (Dedu\u00e7\u00f5es/Redu\u00e7\u00f5es)", fixed = TRUE)
   expect_match(texto, "R$ 200,00", fixed = TRUE)
+  # O ajuste do comércio exterior entra na soma dos ajustes do IBS e da CBS, que sai sem o sinal: 20 + 6,50 + 30 - 100.
+  com_comercio_exterior = trocar_uma_vez(nfse_no_leiaute_da_nt_009(), "<vAjusteBCISSQN>100.00</vAjusteBCISSQN>\n",
+                                         paste0("<vAjusteBCISSQN>100.00</vAjusteBCISSQN>\n",
+                                                "            <vAjusteBCIBSCBSComExt>-100.00</vAjusteBCIBSCBSComExt>\n"))
+  expect_length(erros_no_schema_da_nfse(com_comercio_exterior), 0)
+  texto_com_comercio_exterior = texto_do_pdf(danfse_pdf(com_comercio_exterior, tempfile(fileext = ".pdf")))
+  expect_match(texto_com_comercio_exterior, "R$ 43,50 R$ 1.000,00", fixed = TRUE)
+  expect_false(grepl("-43,50", texto_com_comercio_exterior, fixed = TRUE))
   # O destinatário que não é o tomador: com o grupo dest no infDPS (o 1.02) e no IBSCBS (o XSD de 20/10/2026).
   for (nota_com_destinatario in c(nfse_da_nt_009_com_destinatario(), nfse_do_xsd_de_20_10_com_destinatario_no_ibscbs())) {
     arquivo_com_destinatario = tempfile(fileext = ".pdf")
@@ -68,10 +79,117 @@ test_that("o DANFSe da nota no leiaute da NT 009: o destinat\u00e1rio, o CST e a
     expect_match(texto_com_destinatario, "11.444.777/0001-61", fixed = TRUE)
     expect_false(grepl("DESTINAT\u00c1RIO DA OPERA\u00c7\u00c3O N\u00c3O IDENTIFICADO", texto_com_destinatario, fixed = TRUE))
   }
-  # A inscrição de cada unidade imobiliária do imóvel (o gUnidImob da NT 009).
+  # O CIB e a inscrição de cada unidade imobiliária do imóvel (o gUnidImob da NT 009), na ordem da NT 008 v1.03.
   arquivo_com_imoveis = tempfile(fileext = ".pdf")
   danfse_pdf(nfse_da_nt_009_com_imoveis(), arquivo_com_imoveis)
-  expect_match(texto_do_pdf(arquivo_com_imoveis), "Insc. Imob.: 0001112223, 0004445556", fixed = TRUE)
+  expect_match(texto_do_pdf(arquivo_com_imoveis),
+               "Inf. Im\u00f3vel - CIB: 12345678, 87654321 | Insc. Imob.: 0001112223, 0004445556 | N\u00fam. Ped.: PEDIDO-55", fixed = TRUE)
+})
+
+test_that("o DANFSe da NT 008 v1.03: a obra campo a campo e o xInfComp abreviado antes das outras informa\u00e7\u00f5es", {
+  skip_if_not_installed("pdftools")
+  skip_if_not_installed("qrcode")
+  com_obra = trocar_uma_vez(nfse_no_leiaute_da_nt_009(), "          <infoCompl>\n",
+                            paste0("          <obra>\n            <inscImobFisc>0009998887</inscImobFisc>\n",
+                                   "            <cObra>OBRA-1</cObra>\n          </obra>\n          <infoCompl>\n"))
+  expect_length(erros_no_schema_da_nfse(com_obra), 0)
+  texto_com_obra = texto_do_pdf(danfse_pdf(com_obra, tempfile(fileext = ".pdf")))
+  expect_match(texto_com_obra, "Inf. Obra - C\u00f3d. Obra: OBRA-1 | Insc. Imob.: 0009998887 | N\u00fam. Ped.: PEDIDO-55", fixed = TRUE)
+  # O xInfComp de 2000 caracteres: ele é que perde o fim, e o número do pedido, que vem depois, aparece inteiro.
+  longa = trocar_uma_vez(nfse_no_leiaute_da_nt_009(), "<xInfComp>NFS-E DE TESTE DO PACOTE RNFE - SEM VALOR FISCAL</xInfComp>",
+                         paste0("<xInfComp>", trimws(strrep("INFORMACAO ", 180)), "</xInfComp>"))
+  texto_longo = texto_do_pdf(danfse_pdf(longa, tempfile(fileext = ".pdf")))
+  expect_match(texto_longo, "... | N\u00fam. Ped.: PEDIDO-55 Totais Aproximados", fixed = TRUE)
+})
+
+test_that("o DANFSe Especial v1.0 da loca\u00e7\u00e3o de im\u00f3vel: os blocos do Anexo II e os registros at\u00e9 o m\u00e1ximo", {
+  skip_if_not_installed("pdftools")
+  skip_if_not_installed("qrcode")
+  nota = nfse_especial_de_locacao()
+  expect_length(erros_no_schema_da_nfse(nota), 0)
+  texto = texto_do_pdf(danfse_pdf(nota, tempfile(fileext = ".pdf")))
+  expect_match(texto, "DANFSe Especial v1.0", fixed = TRUE)
+  expect_match(texto, "Opera\u00e7\u00e3o N\u00e3o Sujeita ao ISSQN", fixed = TRUE)
+  expect_false(grepl("Ambiente Gerador", texto, fixed = TRUE))
+  expect_match(texto, "FORNECEDOR CNPJ / CPF / NIF Telefone", fixed = TRUE)
+  expect_match(texto, "ADQUIRENTE CNPJ / CPF / NIF Telefone", fixed = TRUE)
+  expect_false(grepl("Indicador Municipal", texto, fixed = TRUE))
+  expect_false(grepl("TRIBUTA\u00c7\u00c3O MUNICIPAL", texto, fixed = TRUE))
+  expect_match(texto, "OPERA\u00c7\u00c3O / FORNECIMENTO", fixed = TRUE)
+  expect_match(texto, "99.03.01", fixed = TRUE)
+  expect_match(texto, "Loca\u00e7\u00e3o de bens im\u00f3veis.", fixed = TRUE)
+  expect_match(texto, "Descri\u00e7\u00e3o da Opera\u00e7\u00e3o", fixed = TRUE)
+  expect_match(texto, "IM\u00d3VEIS OBJETO DA OPERA\u00c7\u00c3O", fixed = TRUE)
+  expect_match(texto, "3550308 / S\u00e3o Paulo / SP 10/11/2026", fixed = TRUE)
+  expect_match(texto, "50,00% R$ 2.000,00 R$ 100,00 R$ 50,00", fixed = TRUE)
+  expect_match(texto, "RUA DO IMOVEL, 10, SALA 2, CENTRO, CEP 01.001-000", fixed = TRUE)
+  # Cinco unidades, e o "(...)" (a nota 5 do item 3.4.1): a sexta e a sétima não aparecem.
+  expect_match(texto, "10000005", fixed = TRUE)
+  expect_false(grepl("10000006", texto, fixed = TRUE))
+  expect_false(grepl("0000000006", texto, fixed = TRUE))
+  expect_identical(lengths(regmatches(texto, gregexpr("(...)", texto, fixed = TRUE))), 2L)
+  # Os ajustes do Especial: a locação no lugar do ISSQN (40 + 6,50 + 30).
+  expect_match(texto, "R$ 76,50", fixed = TRUE)
+  expect_match(texto, "VALOR DA OPER. / FORNECIMENTO", fixed = TRUE)
+  expect_match(texto, "Total das Reten\u00e7\u00f5es Federais", fixed = TRUE)
+  expect_false(grepl("ISSQN / Federais", texto, fixed = TRUE))
+  # As informações complementares do Especial não têm as da obra, do imóvel nem as do município.
+  expect_false(grepl("Insc. Imob.:", texto, fixed = TRUE))
+  expect_match(texto, "Inf. Cont.: NFS-E DE TESTE DO PACOTE RNFE - SEM VALOR FISCAL | N\u00fam. Ped.: PEDIDO-55", fixed = TRUE)
+})
+
+test_that("o DANFSe Especial: os bens m\u00f3veis, os condom\u00ednios e o modelo escolhido", {
+  skip_if_not_installed("pdftools")
+  skip_if_not_installed("qrcode")
+  bens_moveis = nfse_especial_de_bens_moveis()
+  expect_length(erros_no_schema_da_nfse(bens_moveis), 0)
+  texto_dos_bens = texto_do_pdf(danfse_pdf(bens_moveis, tempfile(fileext = ".pdf")))
+  expect_match(texto_dos_bens, "BENS M\u00d3VEIS OBJETO DA OPERA\u00c7\u00c3O", fixed = TRUE)
+  expect_match(texto_dos_bens, "8471.00.10", fixed = TRUE)
+  expect_match(texto_dos_bens, "BEM MOVEL DE TESTE 10", fixed = TRUE)
+  # Dez bens, e o "(...)" (a nota 6 do item 3.4.1).
+  expect_false(grepl("8471.00.11", texto_dos_bens, fixed = TRUE))
+  expect_false(grepl("BEM MOVEL DE TESTE 11", texto_dos_bens, fixed = TRUE))
+  expect_identical(lengths(regmatches(texto_dos_bens, gregexpr("(...)", texto_dos_bens, fixed = TRUE))), 3L)
+  condominio = nfse_especial_de_condominio()
+  expect_length(erros_no_schema_da_nfse(condominio), 0)
+  texto_do_condominio = texto_do_pdf(danfse_pdf(condominio, tempfile(fileext = ".pdf")))
+  expect_match(texto_do_condominio, "OPERA\u00c7\u00d5ES DE CONDOM\u00cdNIOS", fixed = TRUE)
+  expect_match(texto_do_condominio, "05/11/2026", fixed = TRUE)
+  expect_match(texto_do_condominio, "Condom\u00ednio Ordin\u00e1rio TAXA DO MES R$ 800,00", fixed = TRUE)
+  expect_match(texto_do_condominio, "Fundo de Reserva - R$ 200,00", fixed = TRUE)
+  expect_match(texto_do_condominio, "Desconto Condicionado PONTUALIDADE R$ 30,00", fixed = TRUE)
+  # O modelo pode ser escolhido: o Padrão na nota do Especial, e o Especial na nota comum; outro é recusado.
+  texto_no_padrao = texto_do_pdf(danfse_pdf(condominio, tempfile(fileext = ".pdf"), modelo = "padrao"))
+  expect_match(texto_no_padrao, "DANFSe v2.1", fixed = TRUE)
+  expect_false(grepl("CONDOM\u00cdNIOS", texto_no_padrao, fixed = TRUE))
+  exemplo = system.file("exemplos", "nfse_sp_v101.xml", package = "RNFe")
+  expect_match(texto_do_pdf(danfse_pdf(exemplo, tempfile(fileext = ".pdf"), modelo = "especial")), "DANFSe Especial v1.0",
+               fixed = TRUE)
+  expect_error(danfse_pdf(exemplo, tempfile(fileext = ".pdf"), modelo = "simplificado"), "modelo")
+})
+
+test_that("o DANFSe do Simples Nacional: o bloco da v1.03, os campos que o leiaute 1.02 n\u00e3o tem e a al\u00edquota do Simples", {
+  skip_if_not_installed("pdftools")
+  skip_if_not_installed("qrcode")
+  # O não optante não tem o bloco (a nota 5 do item 2.4.5).
+  exemplo = system.file("exemplos", "nfse_sp_v101.xml", package = "RNFe")
+  expect_false(grepl("SIMPLES NACIONAL", texto_do_pdf(danfse_pdf(exemplo, tempfile(fileext = ".pdf"))), fixed = TRUE))
+  # No leiaute 1.02, o bloco com a receita bruta no traço e sem a segunda linha; a linha dos tributos traz a alíquota.
+  simples = nfse_do_simples_nacional()
+  expect_length(erros_no_schema_da_nfse(simples), 0)
+  texto_do_simples = texto_do_pdf(danfse_pdf(simples, tempfile(fileext = ".pdf")))
+  expect_match(texto_do_simples, "SIMPLES NACIONAL Receita Bruta no Simples Nacional -", fixed = TRUE)
+  expect_false(grepl("IBS no Simples Nacional", texto_do_simples, fixed = TRUE))
+  expect_match(texto_do_simples, "Al\u00edquota no Simples Nacional: 6,00%", fixed = TRUE)
+  expect_false(grepl("Totais Aproximados", texto_do_simples, fixed = TRUE))
+  expect_false(grepl("C\u00f3digo da Atividade do Simples Nacional", texto_do_simples, fixed = TRUE))
+  # Com os campos da v1.03 nos caminhos da NT: o regime do IBS e da CBS, a atividade, a receita bruta e o gTribSN.
+  texto_v103 = texto_do_pdf(danfse_pdf(nfse_do_simples_nacional_com_os_campos_da_v103(), tempfile(fileext = ".pdf")))
+  expect_match(texto_v103, "Reg. Apur. Tribut\u00e1ria pelo SN para IBS/CBS", fixed = TRUE)
+  expect_match(texto_v103, "C\u00f3digo da Atividade do Simples Nacional 123 Descri\u00e7\u00e3o do Servi\u00e7o", fixed = TRUE)
+  expect_match(texto_v103, "R$ 360.000,00", fixed = TRUE)
+  expect_match(texto_v103, "0,15% R$ 1,50 0,85% R$ 8,50", fixed = TRUE)
 })
 
 test_that("o DANFSe da NT 008 v1.02: as datas do XML, a marca d'\u00e1gua, o PIS e a COFINS retidos e os itens do pedido", {

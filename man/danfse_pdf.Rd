@@ -4,15 +4,16 @@
 \alias{danfse_pdf}
 \title{DANFSe em PDF}
 \source{
-Nota Técnica SE/CGNFS-e 008/2026, versão 1.02 (o DANFSe v2.0,
-14/07/2026), itens 2.1 a 2.5 e o Anexo I, e a logomarca da NFS-e no endereço
-que ela dá; na nota do leiaute novo, a Nota Técnica SE/CGNFS-e 009,
-versão 1.01 (item 2.3, a dedução do ISSQN, e 2.11, o destinatário), e o schema
-dela na Produção Restrita (NFSe-ESQUEMAS_XSD-PRODREST-v1.01-20261020: o
-destinatário no \code{IBSCBS} e a inscrição imobiliária em cada unidade do imóvel).
+Nota Técnica SE/CGNFS-e 008/2026, versão 1.03.01 (15/12/2026), itens
+2.1 a 2.5 e o Anexo I (o Padrão), 3.1 a 3.5 e o Anexo II (o Especial), e a
+logomarca da NFS-e no endereço que ela dá; os subitens dos novos fatos
+geradores, pela regra 372 do Anexo I do leiaute 1.02 (10/12/2026); na nota
+do leiaute novo, a Nota Técnica SE/CGNFS-e 009, versão 1.02 (item 2.11, o
+destinatário) e o schema 1.02 (os tipos de cobrança e de desconto do
+condomínio).
 }
 \usage{
-danfse_pdf(xml, arquivo, situacao = "normal")
+danfse_pdf(xml, arquivo, situacao = "normal", modelo = "automatico")
 }
 \arguments{
 \item{xml}{A NFS-e Nacional: o caminho do arquivo ou o texto do XML.}
@@ -21,26 +22,48 @@ danfse_pdf(xml, arquivo, situacao = "normal")
 
 \item{situacao}{\code{"normal"}, \code{"cancelada"} ou \code{"substituida"} (a marca d'água
 dos itens 2.5.1 e 2.5.2 da NT).}
+
+\item{modelo}{\code{"automatico"} (o Especial para os códigos de tributação
+nacional 99.02 a 99.05, os novos fatos geradores, e o Padrão para os
+demais), \code{"padrao"} ou \code{"especial"}.}
 }
 \value{
 O caminho do PDF, invisível.
 }
 \description{
-Desenha o DANFSe v2.0 (o documento auxiliar da NFS-e Nacional) em A4, numa
-página, pela Nota Técnica SE/CGNFS-e 008/2026: o cabeçalho (com "NFS-e SEM
-VALIDADE JURÍDICA" na Produção Restrita), os dados da NFS-e, o QR-Code da
-consulta pública, o prestador, o tomador, o destinatário e o intermediário
-(ou a frase de que a nota não os identifica), o serviço, a tributação
-municipal, a federal (o PIS e a COFINS próprios até a competência de 2026) e
-a do IBS e da CBS, os totais, as informações complementares (com os totais
-aproximados dos tributos) e o canhoto, com a logomarca oficial da NFS-e no
-cabeçalho. O campo sem informação leva um traço; o texto que passa do
-tamanho que a NT sugere leva reticências. As datas e as horas saem como
-estão no XML. Na NFS-e com o PIS e a COFINS retidos (\code{tpRetPisCofins} 1), as
-contribuições sociais retidas somam a CSLL, o PIS e a COFINS, e o PIS e a
-COFINS de apuração própria saem zerados (a versão 1.02 da NT).
+Desenha o DANFSe (o documento auxiliar da NFS-e Nacional) em A4, numa página,
+pela Nota Técnica SE/CGNFS-e 008/2026, versão 1.03.01: o DANFSe v2.1 (o
+Padrão, do Anexo I) ou o DANFSe Especial v1.0 (o do Anexo II, para os novos
+fatos geradores do IBS e da CBS).
 }
 \details{
+O Padrão traz o cabeçalho (com "NFS-e SEM VALIDADE JURÍDICA" na Produção
+Restrita), os dados da NFS-e, o QR-Code da consulta pública, o prestador (com
+a situação no Simples Nacional e os regimes de apuração), o tomador, o
+destinatário e o intermediário (ou a frase de que a nota não os identifica),
+o serviço, a tributação municipal, a federal (o PIS e a COFINS próprios até a
+competência de 2026), a do IBS e da CBS e a do Simples Nacional (só do
+prestador optante), os totais, as informações complementares (com os totais
+aproximados dos tributos) e o canhoto, com a logomarca oficial da NFS-e no
+cabeçalho. O Especial troca o serviço e a tributação municipal pela
+operação, pelos imóveis (o município, a copropriedade e os valores da
+locação, os CIB ou os endereços e as inscrições imobiliárias), pelos bens
+móveis e pelos condomínios (as cobranças e os descontos), não mostra a
+inscrição municipal de ninguém e diz no cabeçalho "Operação Não Sujeita ao
+ISSQN".
+
+O campo sem informação leva um traço; o texto que passa do tamanho que a NT
+sugere leva reticências; nas informações complementares, a do contribuinte é
+a que se abrevia primeiro. As datas e as horas saem como estão no XML. Na
+NFS-e com o PIS e a COFINS retidos (\code{tpRetPisCofins} 1), as contribuições
+sociais retidas somam a CSLL, o PIS e a COFINS, e o PIS e a COFINS de apuração
+própria saem zerados. Os ajustes da base do IBS e da CBS saem sem o sinal. Os
+campos do Simples Nacional que a NT 008 v1.03 acrescentou (o regime de
+apuração do IBS e da CBS, a atividade, a receita bruta e as alíquotas e os
+valores do IBS e da CBS no Simples) ainda não estão no leiaute 1.02 da NFS-e:
+o DANFSe os lê de onde a NT diz e mostra o código como vem, porque a tabela
+das descrições ainda não saiu; até lá, saem com o traço.
+
 A NFS-e cancelada ou substituída leva a marca d'água "CANCELADA" ou
 "SUBSTITUÍDA": o XML da nota não diz isso (o cancelamento é um evento), e a
 situação vai em \code{situacao} (os eventos da nota vêm em \code{\link[=nfse_situacao]{nfse_situacao()}}).
