@@ -38,7 +38,33 @@ test_that("o DANFE da NF-e: uma folha com o que o XML traz, e as folhas adiciona
   expect_match(texto, "135260000012345", fixed = TRUE)
   expect_match(texto, "FOLHA 1/1", fixed = TRUE)
   expect_match(texto, "SEM VALOR FISCAL", fixed = TRUE)
-  # Setenta itens: três folhas, cada uma com o cabeçalho.
+  # O leiaute da NT 2026.010: o CRT, o tipo de regime de apuração reservado, os totais do IBS e da CBS e o total da
+  # nota pelo vNFTot (116,10, com o IBS e a CBS; o vNF é 115,00).
+  expect_match(texto, "C\u00d3DIGO DO REGIME TRIBUT\u00c1RIO 3 - REGIME NORMAL", fixed = TRUE)
+  expect_match(texto, "TIPO DE REGIME DE APURA\u00c7\u00c3O DO IBS E DA CBS", fixed = TRUE)
+  expect_match(texto, "TOTAL DO IBS / CBS / IS", fixed = TRUE)
+  expect_match(texto, "OUTRAS DESPESAS ACESS\u00d3RIAS 0,00 116,10 TOTAL DO ICMS", fixed = TRUE)
+  # O item: o código na descrição, o NCM e a classificação tributária, e as bases, as alíquotas e os valores de cada
+  # tributo, na ordem do modelo (dois a dois: ICMS e CBS, IBS UF e IPI, IBS município e IS).
+  expect_match(texto, "001 - \u00c1GUA MINERAL DE TESTE 500 ML", fixed = TRUE)
+  expect_match(texto, "[NCM 22011000] [cClassTrib 000001]", fixed = TRUE)
+  documento = xml2::read_xml(system.file("exemplos", "nfe_proc_sp.xml", package = "RNFe"))
+  dados = dados_do_danfe(documento, xml2::xml_find_first(documento, "//*[local-name()='infNFe']"))
+  primeiro = dados$itens_do_quadro[[1]]
+  expect_identical(primeiro$bases$rotulo, c("ICMS", "IBS / CBS", "IPI"))
+  expect_identical(primeiro$bases$valor, c("50,00", "50,00", "50,00"))
+  expect_identical(primeiro$tributos$rotulo, c("ICMS", "CBS", "IBS UF", "IPI", "IBS MUN"))
+  expect_identical(primeiro$tributos$aliquota, c("12,00%", "0,90%", "0,10%", "10,00%", "0,00%"))
+  expect_identical(primeiro$tributos$valor, c("6,00", "0,45", "0,05", "5,00", "0,00"))
+  expect_identical(primeiro$cst_cfop$valor, c("000", "6102"))
+  # O DANFE NFC-e e o Simplificado seguem com os itens em tabela.
+  expect_identical(dados$itens$codigo, c("001", "002"))
+  # Os campos condicionais que a nota não traz não aparecem (o item 4.6).
+  expect_false(grepl("FCP", texto, fixed = TRUE))
+  expect_false(grepl("MONOF\u00c1SIC", texto, fixed = TRUE))
+  expect_false(grepl("ISSQN", texto, fixed = TRUE))
+  expect_false(grepl("QR CODE", texto, fixed = TRUE))
+  # Setenta itens: as folhas adicionais, cada uma com o cabeçalho e o número certo.
   nota = paste(readLines(system.file("exemplos", "nfe_proc_sp.xml", package = "RNFe"), encoding = "UTF-8"), collapse = "\n")
   item = regmatches(nota, regexpr("(?s)<det nItem=\"1\">.*?</det>", nota, perl = TRUE))
   itens = character()
@@ -49,11 +75,61 @@ test_that("o DANFE da NF-e: uma folha com o que o XML traz, e as folhas adiciona
   arquivo_longo = tempfile(fileext = ".pdf")
   danfe_pdf(longa, arquivo_longo)
   paginas = pdftools::pdf_text(arquivo_longo)
-  expect_identical(length(paginas), 3L)
-  expect_match(paginas[3], "FOLHA 3/3", fixed = TRUE)
+  expect_gt(length(paginas), 2)
+  for (numero in seq_along(paginas)) {
+    expect_match(paginas[numero], sprintf("FOLHA %d/%d", numero, length(paginas)), fixed = TRUE)
+    expect_match(paginas[numero], "DESCRI\u00c7\u00c3O DO PRODUTO", fixed = TRUE)
+  }
+  # Nenhum item se perde nem se repete entre as folhas.
+  expect_identical(sum(lengths(regmatches(paginas, gregexpr("[NCM 22011000]", paginas, fixed = TRUE)))), 70L)
   expect_error(danfe_pdf(system.file("exemplos", "nfce_ce_contingencia.xml", package = "RNFe"), tempfile(fileext = ".pdf")),
                "danfce_pdf")
   expect_error(danfe_pdf(system.file("exemplos", "nfe_proc_sp.xml", package = "RNFe"), "sem_extensao"), "\\.pdf")
+})
+
+test_that("o DANFE da NT 2026.010: a al\u00edquota efetiva, o IS por unidade, o monof\u00e1sico, o FCP e o QR Code", {
+  skip_if_not_installed("pdftools")
+  skip_if_not_installed("qrcode")
+  nota = paste(readLines(system.file("exemplos", "nfe_proc_sp.xml", package = "RNFe"), encoding = "UTF-8"), collapse = "\n")
+  # O primeiro item com redução da CBS (o gRed) e o Imposto Seletivo com a alíquota específica (adRemIS).
+  nota = sub("<pCBS>0.90</pCBS>", "<pCBS>0.90</pCBS><gRed><pRedAliq>60.00</pRedAliq><pAliqEfet>0.36</pAliqEfet></gRed>", nota,
+             fixed = TRUE)
+  nota = sub("</IBSCBS>", paste0("</IBSCBS><IS><CSTIS>000</CSTIS><cClassTribIS>000001</cClassTribIS><vBCIS>50.00</vBCIS>",
+                                 "<pIS>2.0000</pIS><adRemIS>1.5000</adRemIS><uTrib>LT</uTrib><qTrib>5.0000</qTrib>",
+                                 "<vIS>1.00</vIS></IS>"), nota, fixed = TRUE)
+  # O segundo item monofásico (ad rem), com o gMono nos totais; o FCP no total; o QR Code; sem o vNFTot.
+  blocos = gregexpr("(?s)<gIBSCBS>.*?</gIBSCBS>", nota, perl = TRUE)[[1]]
+  fim = blocos[2] + attr(blocos, "match.length")[2] - 1
+  monofasico = paste0("<gIBSCBSMono><gIBSMonoAdRem><gMonoPadrao><qBCMono>24.0000</qBCMono><adRemIBS>0.1000</adRemIBS>",
+                      "<vIBSMono>2.40</vIBSMono></gMonoPadrao></gIBSMonoAdRem><gCBSMonoAdRem><gMonoPadrao>",
+                      "<qBCMono>24.0000</qBCMono><adRemCBS>0.2000</adRemCBS><vCBSMono>4.80</vCBSMono></gMonoPadrao>",
+                      "</gCBSMonoAdRem><vTotIBSMonoItem>2.40</vTotIBSMonoItem><vTotCBSMonoItem>4.80</vTotCBSMonoItem>",
+                      "</gIBSCBSMono>")
+  nota = paste0(substr(nota, 1, blocos[2] - 1), monofasico, substr(nota, fim + 1, nchar(nota)))
+  nota = sub("</IBSCBSTot>", paste0("<gMono><vIBSMono>2.40</vIBSMono><vCBSMono>4.80</vCBSMono><vIBSMonoReten>0.00",
+                                    "</vIBSMonoReten><vCBSMonoReten>0.00</vCBSMonoReten><vIBSMonoRet>0.00</vIBSMonoRet>",
+                                    "<vCBSMonoRet>0.00</vCBSMonoRet></gMono></IBSCBSTot>"), nota, fixed = TRUE)
+  nota = sub("<vFCP>0.00</vFCP>", "<vFCP>1.50</vFCP>", nota, fixed = TRUE)
+  nota = sub("(?s)<vNFTot>.*?</vNFTot>", "", nota, perl = TRUE)
+  nota = sub("</NFe>", "<infNFeSupl><qrCode>https://www.exemplo.gov.br/qrcode?p=123</qrCode></infNFeSupl></NFe>", nota,
+             fixed = TRUE)
+  arquivo = tempfile(fileext = ".pdf")
+  danfe_pdf(nota, arquivo)
+  texto = gsub("\\s+", " ", pdftools::pdf_text(arquivo))
+  # A alíquota efetiva da CBS no lugar da cheia; o IS com a quantidade e a alíquota por unidade, sem o "%".
+  expect_match(texto, "0,36%", fixed = TRUE)
+  expect_false(grepl("0,90%", texto, fixed = TRUE))
+  expect_match(texto, "IS QTD. 5,00 LT", fixed = TRUE)
+  expect_match(texto, "IS ESP. 1,50/LT", fixed = TRUE)
+  # O monofásico ad rem: a base em quantidade, as alíquotas por unidade e os valores; a linha dele nos totais.
+  expect_match(texto, "IBS / CBS MONO 24,00", fixed = TRUE)
+  expect_match(texto, "CBS MONO 0,20 IBS MONO 0,10", fixed = TRUE)
+  expect_match(texto, "CBS MONO 4,80 IBS MONO 2,40", fixed = TRUE)
+  expect_match(texto, "VALOR DO IBS MONOF\u00c1SICO", fixed = TRUE)
+  expect_match(texto, "VALOR DO FCP", fixed = TRUE)
+  expect_match(texto, "QR CODE", fixed = TRUE)
+  # Sem o vNFTot, o total da nota é o vNF.
+  expect_match(texto, "OUTRAS DESPESAS ACESS\u00d3RIAS 0,00 115,00 TOTAL DO ICMS", fixed = TRUE)
 })
 
 test_that("o DANFE da conting\u00eancia FS-DA, os volumes somados, a fatura inteira, a unidade tribut\u00e1vel e o FCP", {

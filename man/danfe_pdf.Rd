@@ -4,11 +4,14 @@
 \alias{danfe_pdf}
 \title{DANFE da NF-e em PDF}
 \source{
-Manual de Orientação do Contribuinte 7.0, Anexo II: Manual de
-Especificações Técnicas do DANFE e Código de Barras (outubro de 2020),
-itens 2 (o CODE-128C), 3.1 a 3.10 e o Anexo III.02; e a Nota Técnica
-Conjunta 2025.001, item 6 (o código de barras da chave com o CNPJ
-alfanumérico, em CODE-128 C e A).
+Nota Técnica 2026.010 v1.10 (DANFE Reforma Tributária, Portal da
+NF-e, 07/12/2026): os itens 4.1 a 4.13 e o modelo vertical; Manual de
+Orientação do Contribuinte 7.0, Anexo II: Manual de Especificações
+Técnicas do DANFE e Código de Barras (outubro de 2020), itens 2 (o
+CODE-128C), 3.1 a 3.10 e o Anexo III.02; a Nota Técnica Conjunta
+2025.001, item 6 (o código de barras da chave com o CNPJ alfanumérico, em
+CODE-128 C e A); o schema da NF-e (o CRT e os grupos do IBS, da CBS e do
+IS).
 }
 \usage{
 danfe_pdf(xml, arquivo, protocolo_epec = NULL)
@@ -28,25 +31,47 @@ O caminho do PDF, invisível.
 }
 \description{
 Desenha o DANFE (o Documento Auxiliar da NF-e) de cada nota, em A4 retrato,
-como o Manual de Especificações Técnicas do DANFE (MOC 7.0, Anexo II) pede:
-o canhoto, o emitente, o quadro do DANFE com a entrada ou saída, o número, a
-série e as folhas, o código de barras CODE-128C e a chave de acesso, o
-protocolo de autorização, o destinatário, a fatura, o cálculo do imposto, o
-transportador e os volumes, os produtos (com as informações adicionais de
-cada um logo abaixo), o ISSQN e os dados adicionais. Os itens e as
-informações complementares que não cabem seguem em folhas adicionais, com o
-cabeçalho repetido. Os quadros da fatura e do ISSQN saem quando a nota não
-os tem, e o espaço vai para os produtos. A nota de homologação leva "SEM
-VALOR FISCAL" em marca d'água.
+no leiaute de referência da NT 2026.010 v1.10 (o DANFE da Reforma
+Tributária, modelo vertical), sobre a estrutura do Manual de Especificações
+Técnicas do DANFE (MOC 7.0, Anexo II): o canhoto, o emitente, o quadro do
+DANFE com a entrada ou saída, o número, a série e as folhas, o código de
+barras CODE-128C e a chave de acesso, o protocolo de autorização, o código
+do regime tributário (CRT), o destinatário, a fatura, os totais dos
+produtos e da nota, os do ICMS e do IPI, os do IBS, da CBS e do Imposto
+Seletivo, o ISSQN, o transportador e os volumes, os produtos e os dados
+adicionais. Os itens e as informações complementares que não cabem seguem
+em folhas adicionais, com o cabeçalho repetido. A nota de homologação leva
+"SEM VALOR FISCAL" em marca d'água.
 }
 \details{
+Cada item traz a descrição (com o código do produto na frente, as
+informações adicionais e o NCM e a classificação tributária do IBS e da CBS
+embaixo), o CST e o CFOP, a quantidade e a unidade, os valores e, em três
+colunas, as bases, as alíquotas e os valores do ICMS, do IBS (da UF e do
+município), da CBS, do IPI e do IS. Quando o IBS ou a CBS têm redução de
+alíquota (o grupo \code{gRed}), sai a alíquota efetiva; no item monofásico, os
+campos da monofasia (na modalidade ad rem, a base em quantidade e a
+alíquota por unidade, sem o "\%"); no IS por unidade de medida, também a
+quantidade e a alíquota específica por unidade tributável. Os campos que a
+NT faz condicionais (o FCP e o DIFAL, o ICMS e o IBS e a CBS monofásicos, a
+fatura, o ISSQN e o QR Code) só aparecem quando o XML os traz; o tipo de
+regime de apuração do IBS e da CBS fica em branco, reservado, até a NT que
+dirá de onde ele vem.
+
+O DANFE só traz o que está no XML. A NT deixa, por enquanto, o preço
+comercial com os tributos divergir do \code{vUnCom} e do \code{vProd}; como o leiaute
+ainda não tem campo para ele, as colunas mostram os do XML. O "VALOR TOTAL
+DA NOTA" é o \code{vNFTot} (o total com o IBS, a CBS e o IS) quando a nota o
+traz, como o item 4.11 da NT manda, e o \code{vNF} quando não traz.
+
 Na nota emitida em contingência com formulário de segurança (FS ou FS-DA,
 \code{tpEmis} 2 ou 5), vão o segundo código de barras "Dados da NF-e" e a
 representação numérica dele (o item 3.9.2 do manual); na do EPEC (\code{tpEmis}
 4) ainda sem a autorização, o protocolo do EPEC (3.9.3). As duas levam
 "EMITIDA EM CONTINGÊNCIA" no começo das informações complementares.
 
-O DANFE só traz o que está no XML. Para a NFC-e, use \code{\link[=danfce_pdf]{danfce_pdf()}}.
+Para a NFC-e, use \code{\link[=danfce_pdf]{danfce_pdf()}}. Precisa do pacote \code{qrcode} quando a nota
+traz o QR Code (o \code{infNFeSupl}).
 }
 \examples{
 nota = system.file("exemplos", "nfe_proc_sp.xml", package = "RNFe")

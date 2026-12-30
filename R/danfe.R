@@ -1,48 +1,78 @@
-# O DANFE da NF-e em PDF: A4 em retrato, folhas soltas (o modelo do Anexo III.02 do Manual do DANFE, MOC 7.0, Anexo
-# II), com as posições e os tamanhos do item 3.8.1, a fonte Times, o código de barras CODE-128C da chave e as folhas
-# adicionais quando os itens ou as informações complementares não cabem.
+# O DANFE da NF-e em PDF: A4 em retrato, folhas soltas, no leiaute de referência da NT 2026.010 v1.10 (o DANFE da
+# Reforma Tributária, modelo vertical), que mantém a estrutura do Manual do DANFE (MOC 7.0, Anexo II: as medidas dos
+# campos, a fonte Times, o código de barras CODE-128C da chave e as folhas adicionais) e acrescenta o CRT, os totais
+# do IBS, da CBS e do IS e, em cada item, as bases, as alíquotas e os valores dos tributos.
 
 #' @include pdf_comum.R
 NULL
 
 LARGURA_DO_A4 = 21
 ALTURA_DO_A4 = 29.7
-# As colunas do quadro dos produtos, na ordem do manual (as que não podem ser suprimidas e as do ICMS e do IPI), com a
-# largura em centímetros (somam os 20,57 do quadro) e o alinhamento.
+# As colunas do quadro dos produtos do modelo vertical da NT 2026.010, com a largura em centímetros (somam os 20,57 do
+# quadro, nas proporções do modelo). O modelo não tem a coluna do código do produto, que o MOC pede: ele vai no começo
+# da descrição.
 COLUNAS_DOS_PRODUTOS_DO_DANFE = utils::read.table(header = TRUE, sep = ";", strip.white = TRUE, stringsAsFactors = FALSE, text = "
-coluna          ; titulo              ; largura ; alinhamento
-codigo          ; C\u00d3DIGO              ; 1.60    ; left
-descricao       ; DESCRI\u00c7\u00c3O DO PRODUTO/SERVI\u00c7O ; 5.27    ; left
-ncm             ; NCM/SH              ; 1.20    ; centre
-cst             ; O/CST               ; 0.75    ; centre
-cfop            ; CFOP                ; 0.80    ; centre
-unidade         ; UN                  ; 0.80    ; centre
-quantidade      ; QUANT.              ; 1.30    ; right
-valor_unitario  ; VALOR UNIT.         ; 1.50    ; right
-valor_total     ; VALOR TOTAL         ; 1.50    ; right
-base_icms       ; B.C\u00c1LC. ICMS        ; 1.40    ; right
-valor_icms      ; VALOR ICMS          ; 1.30    ; right
-valor_ipi       ; VALOR IPI           ; 1.15    ; right
-aliquota_icms   ; AL\u00cdQ. ICMS          ; 1.00    ; right
-aliquota_ipi    ; AL\u00cdQ. IPI           ; 1.00    ; right
+coluna          ; titulo                                     ; largura
+descricao       ; DESCRI\u00c7\u00c3O DO PRODUTO / SERVI\u00c7O ; 4.44
+cst_cfop        ; CST / CFOP                                 ; 1.20
+quantidade      ; QTD / UN                                   ; 1.55
+valor_unitario  ; VLR UNIT                                   ; 1.80
+valor_total     ; VLR TOTAL                                  ; 1.78
+bases           ; BASES DE C\u00c1LCULO                      ; 2.91
+aliquotas       ; AL\u00cdQUOTAS                             ; 2.81
+tributos        ; VALOR DOS TRIBUTOS                         ; 4.08
 ")
 TAMANHO_DOS_PRODUTOS = 6
 ALTURA_DA_LINHA_DOS_PRODUTOS = 0.27
 FORMAS_DE_CONTINGENCIA_DO_DANFE = c("2" = "FS-IA", "4" = "EPEC", "5" = "FS-DA")
+# A altura de uma linha de campos e o espaço do título de cada quadro, em centímetros (o Manual do DANFE, item 3.8.1).
+ALTURA_DA_LINHA_DE_CAMPOS = 0.85
+ESPACO_DO_TITULO_DO_QUADRO = 0.42
+# O cabeçalho, que se repete em toda folha, termina na linha do CRT; nas folhas adicionais, os produtos vêm logo depois.
+FIM_DO_CABECALHO = 9.01
+TOPO_DOS_PRODUTOS_NAS_OUTRAS_FOLHAS = FIM_DO_CABECALHO + ESPACO_DO_TITULO_DO_QUADRO
+# Na primeira folha, os produtos vão até os dados adicionais.
+FIM_DOS_PRODUTOS_NA_PRIMEIRA_FOLHA = 25.91
+TOPO_DOS_DADOS_ADICIONAIS = 26.33
+ALTURA_DOS_DADOS_ADICIONAIS = 3.07
+# O código do regime tributário (o CRT) por extenso, como o schema da NF-e o descreve.
+TEXTOS_DO_CRT = c("1" = "1 - SIMPLES NACIONAL", "2" = "2 - SIMPLES NACIONAL - EXCESSO DE SUBLIMITE DE RECEITA BRUTA",
+                  "3" = "3 - REGIME NORMAL", "4" = "4 - SIMPLES NACIONAL - MEI")
 
 #' DANFE da NF-e em PDF
 #'
 #' Desenha o DANFE (o Documento Auxiliar da NF-e) de cada nota, em A4 retrato,
-#' como o Manual de Especificações Técnicas do DANFE (MOC 7.0, Anexo II) pede:
-#' o canhoto, o emitente, o quadro do DANFE com a entrada ou saída, o número, a
-#' série e as folhas, o código de barras CODE-128C e a chave de acesso, o
-#' protocolo de autorização, o destinatário, a fatura, o cálculo do imposto, o
-#' transportador e os volumes, os produtos (com as informações adicionais de
-#' cada um logo abaixo), o ISSQN e os dados adicionais. Os itens e as
-#' informações complementares que não cabem seguem em folhas adicionais, com o
-#' cabeçalho repetido. Os quadros da fatura e do ISSQN saem quando a nota não
-#' os tem, e o espaço vai para os produtos. A nota de homologação leva "SEM
-#' VALOR FISCAL" em marca d'água.
+#' no leiaute de referência da NT 2026.010 v1.10 (o DANFE da Reforma
+#' Tributária, modelo vertical), sobre a estrutura do Manual de Especificações
+#' Técnicas do DANFE (MOC 7.0, Anexo II): o canhoto, o emitente, o quadro do
+#' DANFE com a entrada ou saída, o número, a série e as folhas, o código de
+#' barras CODE-128C e a chave de acesso, o protocolo de autorização, o código
+#' do regime tributário (CRT), o destinatário, a fatura, os totais dos
+#' produtos e da nota, os do ICMS e do IPI, os do IBS, da CBS e do Imposto
+#' Seletivo, o ISSQN, o transportador e os volumes, os produtos e os dados
+#' adicionais. Os itens e as informações complementares que não cabem seguem
+#' em folhas adicionais, com o cabeçalho repetido. A nota de homologação leva
+#' "SEM VALOR FISCAL" em marca d'água.
+#'
+#' Cada item traz a descrição (com o código do produto na frente, as
+#' informações adicionais e o NCM e a classificação tributária do IBS e da CBS
+#' embaixo), o CST e o CFOP, a quantidade e a unidade, os valores e, em três
+#' colunas, as bases, as alíquotas e os valores do ICMS, do IBS (da UF e do
+#' município), da CBS, do IPI e do IS. Quando o IBS ou a CBS têm redução de
+#' alíquota (o grupo `gRed`), sai a alíquota efetiva; no item monofásico, os
+#' campos da monofasia (na modalidade ad rem, a base em quantidade e a
+#' alíquota por unidade, sem o "%"); no IS por unidade de medida, também a
+#' quantidade e a alíquota específica por unidade tributável. Os campos que a
+#' NT faz condicionais (o FCP e o DIFAL, o ICMS e o IBS e a CBS monofásicos, a
+#' fatura, o ISSQN e o QR Code) só aparecem quando o XML os traz; o tipo de
+#' regime de apuração do IBS e da CBS fica em branco, reservado, até a NT que
+#' dirá de onde ele vem.
+#'
+#' O DANFE só traz o que está no XML. A NT deixa, por enquanto, o preço
+#' comercial com os tributos divergir do `vUnCom` e do `vProd`; como o leiaute
+#' ainda não tem campo para ele, as colunas mostram os do XML. O "VALOR TOTAL
+#' DA NOTA" é o `vNFTot` (o total com o IBS, a CBS e o IS) quando a nota o
+#' traz, como o item 4.11 da NT manda, e o `vNF` quando não traz.
 #'
 #' Na nota emitida em contingência com formulário de segurança (FS ou FS-DA,
 #' `tpEmis` 2 ou 5), vão o segundo código de barras "Dados da NF-e" e a
@@ -50,7 +80,8 @@ FORMAS_DE_CONTINGENCIA_DO_DANFE = c("2" = "FS-IA", "4" = "EPEC", "5" = "FS-DA")
 #' 4) ainda sem a autorização, o protocolo do EPEC (3.9.3). As duas levam
 #' "EMITIDA EM CONTINGÊNCIA" no começo das informações complementares.
 #'
-#' O DANFE só traz o que está no XML. Para a NFC-e, use [danfce_pdf()].
+#' Para a NFC-e, use [danfce_pdf()]. Precisa do pacote `qrcode` quando a nota
+#' traz o QR Code (o `infNFeSupl`).
 #'
 #' @param xml A NF-e: o caminho do arquivo ou o texto do XML (o `nfeProc`, com
 #'   o protocolo; sem ele, o campo do protocolo fica vazio).
@@ -60,11 +91,14 @@ FORMAS_DE_CONTINGENCIA_DO_DANFE = c("2" = "FS-IA", "4" = "EPEC", "5" = "FS-DA")
 #'   campo (por exemplo, `"891260000001234 21/10/2026 10:00:00"`).
 #' @return O caminho do PDF, invisível.
 #' @seealso [danfce_pdf()], [dacce_pdf()], [nfe_ler()]
-#' @source Manual de Orientação do Contribuinte 7.0, Anexo II: Manual de
-#'   Especificações Técnicas do DANFE e Código de Barras (outubro de 2020),
-#'   itens 2 (o CODE-128C), 3.1 a 3.10 e o Anexo III.02; e a Nota Técnica
-#'   Conjunta 2025.001, item 6 (o código de barras da chave com o CNPJ
-#'   alfanumérico, em CODE-128 C e A).
+#' @source Nota Técnica 2026.010 v1.10 (DANFE Reforma Tributária, Portal da
+#'   NF-e, 07/12/2026): os itens 4.1 a 4.13 e o modelo vertical; Manual de
+#'   Orientação do Contribuinte 7.0, Anexo II: Manual de Especificações
+#'   Técnicas do DANFE e Código de Barras (outubro de 2020), itens 2 (o
+#'   CODE-128C), 3.1 a 3.10 e o Anexo III.02; a Nota Técnica Conjunta
+#'   2025.001, item 6 (o código de barras da chave com o CNPJ alfanumérico, em
+#'   CODE-128 C e A); o schema da NF-e (o CRT e os grupos do IBS, da CBS e do
+#'   IS).
 #' @examples
 #' nota = system.file("exemplos", "nfe_proc_sp.xml", package = "RNFe")
 #' danfe_pdf(nota, file.path(tempdir(), "danfe.pdf"))
@@ -79,6 +113,9 @@ danfe_pdf = function(xml, arquivo, protocolo_epec = NULL) {
     stop("A NFC-e (modelo 65) tem o DANFE NFC-e: use danfce_pdf().", call. = FALSE)
   }
   nota = dados_do_danfe(documento, informacao)
+  if (!is.na(nota$qrcode)) {
+    exigir_pacotes("qrcode")
+  }
   nota$protocolo_epec = if (is.null(protocolo_epec)) NA_character_ else as.character(protocolo_epec)
   abrir_o_pdf(arquivo, LARGURA_DO_A4, ALTURA_DO_A4)
   on.exit(grDevices::dev.off(), add = TRUE)
@@ -103,6 +140,7 @@ dados_do_danfe = function(documento, informacao) {
     emissao = "ide/dhEmi|ide/dEmi", saida = "ide/dhSaiEnt|ide/dSaiEnt", hora_saida = "ide/hSaiEnt", tipo_emissao = "ide/tpEmis",
     ambiente = "ide/tpAmb", emitente_nome = "emit/xNome", emitente_fantasia = "emit/xFant",
     emitente_documento = "emit/CNPJ|emit/CPF", emitente_ie = "emit/IE", emitente_iest = "emit/IEST", emitente_im = "emit/IM",
+    emitente_crt = "emit/CRT",
     emitente_logradouro = "emit/enderEmit/xLgr", emitente_numero = "emit/enderEmit/nro", emitente_complemento = "emit/enderEmit/xCpl",
     emitente_bairro = "emit/enderEmit/xBairro", emitente_municipio = "emit/enderEmit/xMun", emitente_uf = "emit/enderEmit/UF",
     emitente_cep = "emit/enderEmit/CEP", emitente_fone = "emit/enderEmit/fone",
@@ -115,6 +153,16 @@ dados_do_danfe = function(documento, informacao) {
     valor_st = "total/ICMSTot/vST", valor_produtos = "total/ICMSTot/vProd", valor_frete = "total/ICMSTot/vFrete",
     valor_seguro = "total/ICMSTot/vSeg", valor_desconto = "total/ICMSTot/vDesc", valor_outros = "total/ICMSTot/vOutro",
     valor_ipi = "total/ICMSTot/vIPI", valor_nota = "total/ICMSTot/vNF", valor_tributos = "total/ICMSTot/vTotTrib",
+    valor_nota_com_tributos = "total/vNFTot",
+    valor_fcp = "total/ICMSTot/vFCP", valor_fcp_st = "total/ICMSTot/vFCPST", valor_difal = "total/ICMSTot/vICMSUFDest",
+    valor_fcp_uf_destino = "total/ICMSTot/vFCPUFDest", base_icms_monofasico = "total/ICMSTot/qBCMono",
+    valor_icms_monofasico = "total/ICMSTot/vICMSMono", base_icms_monofasico_retencao = "total/ICMSTot/qBCMonoReten",
+    valor_icms_monofasico_retencao = "total/ICMSTot/vICMSMonoReten",
+    valor_cbs = "total/IBSCBSTot/gCBS/vCBS", valor_ibs_uf = "total/IBSCBSTot/gIBS/gIBSUF/vIBSUF",
+    valor_ibs_municipio = "total/IBSCBSTot/gIBS/gIBSMun/vIBSMun", valor_is = "total/ISTot/vIS",
+    valor_ibs_monofasico = "total/IBSCBSTot/gMono/vIBSMono", valor_cbs_monofasica = "total/IBSCBSTot/gMono/vCBSMono",
+    valor_ibs_monofasico_retencao = "total/IBSCBSTot/gMono/vIBSMonoReten",
+    valor_cbs_monofasica_retencao = "total/IBSCBSTot/gMono/vCBSMonoReten",
     servicos = "total/ISSQNtot/vServ", base_iss = "total/ISSQNtot/vBC", valor_iss = "total/ISSQNtot/vISS",
     modalidade_frete = "transp/modFrete", transportador_nome = "transp/transporta/xNome",
     transportador_documento = "transp/transporta/CNPJ|transp/transporta/CPF", transportador_ie = "transp/transporta/IE",
@@ -131,12 +179,17 @@ dados_do_danfe = function(documento, informacao) {
       campo[[nome]] = texto_pelo_caminho(informacao, caminhos[[nome]])
     }
   }
+  # O grupo da monofasia nos totais (gMono) decide a linha do IBS e da CBS monofásicos, mesmo com os valores zerados.
+  campo$tem_grupo_monofasico = !inherits(xml2::xml_find_first(
+    informacao, "*[local-name()='total']/*[local-name()='IBSCBSTot']/*[local-name()='gMono']"), "xml_missing")
+  campo$qrcode = texto_pelo_caminho(xml2::xml_find_first(documento, "//*[local-name()='NFe']"), "infNFeSupl/qrCode")
   protocolo = xml2::xml_find_first(documento, "//*[local-name()='protNFe']/*[local-name()='infProt']")
   campo$protocolo = texto_pelo_caminho(protocolo, "nProt")
   campo$autorizacao = texto_pelo_caminho(protocolo, "dhRecbto")
   campo$duplicatas = duplicatas_do_danfe(informacao)
   campo$fatura = texto_pelo_caminho(informacao, "cobr/fat/nFat")
   campo$itens = itens_do_danfe(informacao)
+  campo$itens_do_quadro = itens_do_quadro_do_danfe(informacao)
   campo$volumes = soma_dos_volumes(informacao, "qVol", 0)
   campo$peso_liquido = soma_dos_volumes(informacao, "pesoL", 3)
   campo$peso_bruto = soma_dos_volumes(informacao, "pesoB", 3)
@@ -180,37 +233,245 @@ duplicatas_do_danfe = function(informacao) {
   textos
 }
 
-# Um item por linha: as colunas do quadro dos produtos e as informações adicionais do produto (com o FCP, que o manual
-# manda imprimir ali).
+# Um item por linha, com o código, a descrição, a quantidade, a unidade e os valores: o que o DANFE NFC-e e o DANFE
+# Simplificado mostram de cada item.
 itens_do_danfe = function(informacao) {
   detalhes = xml2::xml_find_all(informacao, "*[local-name()='det']")
   linhas = list()
   for (detalhe in detalhes) {
-    cst = texto_pelo_caminho(detalhe, "imposto/ICMS/*/CST")
-    csosn = texto_pelo_caminho(detalhe, "imposto/ICMS/*/CSOSN")
-    origem = texto_pelo_caminho(detalhe, "imposto/ICMS/*/orig")
-    adicionais = c(texto_pelo_caminho(detalhe, "infAdProd"), texto_do_fcp(detalhe), texto_da_unidade_tributavel(detalhe))
-    adicionais = if (all(is.na(adicionais))) NA_character_ else paste(adicionais[!is.na(adicionais)], collapse = " ")
     linhas[[length(linhas) + 1]] = data.frame(
       codigo = texto_pelo_caminho(detalhe, "prod/cProd"), descricao = texto_pelo_caminho(detalhe, "prod/xProd"),
-      ncm = texto_pelo_caminho(detalhe, "prod/NCM"),
-      cst = paste0(ifelse(is.na(origem), "", origem), ifelse(is.na(cst), ifelse(is.na(csosn), "", csosn), cst)),
-      cfop = texto_pelo_caminho(detalhe, "prod/CFOP"), unidade = texto_pelo_caminho(detalhe, "prod/uCom"),
+      unidade = texto_pelo_caminho(detalhe, "prod/uCom"),
       quantidade = numero_brasileiro(as.numeric(texto_pelo_caminho(detalhe, "prod/qCom")), 2, 4),
       valor_unitario = numero_brasileiro(as.numeric(texto_pelo_caminho(detalhe, "prod/vUnCom")), 2, 10),
-      valor_total = numero_brasileiro(as.numeric(texto_pelo_caminho(detalhe, "prod/vProd"))),
-      base_icms = numero_brasileiro(as.numeric(texto_pelo_caminho(detalhe, "imposto/ICMS/*/vBC"))),
-      valor_icms = numero_brasileiro(as.numeric(texto_pelo_caminho(detalhe, "imposto/ICMS/*/vICMS"))),
-      valor_ipi = numero_brasileiro(as.numeric(texto_pelo_caminho(detalhe, "imposto/IPI/IPITrib/vIPI"))),
-      aliquota_icms = numero_brasileiro(as.numeric(texto_pelo_caminho(detalhe, "imposto/ICMS/*/pICMS")), 2, 4),
-      aliquota_ipi = numero_brasileiro(as.numeric(texto_pelo_caminho(detalhe, "imposto/IPI/IPITrib/pIPI")), 2, 4),
-      adicionais = adicionais
+      valor_total = numero_brasileiro(as.numeric(texto_pelo_caminho(detalhe, "prod/vProd")))
     )
   }
   if (length(linhas) == 0) {
     return(data.frame())
   }
   do.call(rbind, linhas)
+}
+
+# Os itens da nota para o quadro dos produtos do DANFE, um por det, cada um numa lista com o conteúdo de cada coluna.
+itens_do_quadro_do_danfe = function(informacao) {
+  detalhes = xml2::xml_find_all(informacao, "*[local-name()='det']")
+  itens = list()
+  for (detalhe in detalhes) {
+    itens[[length(itens) + 1]] = item_do_danfe(detalhe)
+  }
+  itens
+}
+
+# Um item: a descrição com o código na frente, as informações adicionais do produto (com o FCP e a unidade tributável,
+# que o manual manda imprimir ali), o NCM e a classificação tributária do IBS e da CBS (o modelo da NT 2026.010), e as
+# linhas de cada coluna.
+item_do_danfe = function(detalhe) {
+  cst = texto_pelo_caminho(detalhe, "imposto/ICMS/*/CST")
+  csosn = texto_pelo_caminho(detalhe, "imposto/ICMS/*/CSOSN")
+  origem = texto_pelo_caminho(detalhe, "imposto/ICMS/*/orig")
+  codigo_do_icms = paste0(ifelse(is.na(origem), "", origem), ifelse(is.na(cst), ifelse(is.na(csosn), "", csosn), cst))
+  codigo = texto_pelo_caminho(detalhe, "prod/cProd")
+  descricao = texto_pelo_caminho(detalhe, "prod/xProd")
+  if (!is.na(codigo)) {
+    descricao = paste(codigo, "-", descricao)
+  }
+  adicionais = c(texto_pelo_caminho(detalhe, "infAdProd"), texto_do_fcp(detalhe), texto_da_unidade_tributavel(detalhe))
+  adicionais = if (all(is.na(adicionais))) NA_character_ else paste(adicionais[!is.na(adicionais)], collapse = " ")
+  ncm = texto_pelo_caminho(detalhe, "prod/NCM")
+  classificacao = texto_pelo_caminho(detalhe, "imposto/IBSCBS/cClassTrib")
+  identificacao = c(if (is.na(ncm)) NA_character_ else paste0("[NCM ", ncm, "]"),
+                    if (is.na(classificacao)) NA_character_ else paste0("[cClassTrib ", classificacao, "]"))
+  identificacao = if (all(is.na(identificacao))) NA_character_ else paste(identificacao[!is.na(identificacao)], collapse = " ")
+  unidade = texto_pelo_caminho(detalhe, "prod/uCom")
+  list(
+    descricao = descricao, adicionais = adicionais, identificacao = identificacao,
+    cst_cfop = data.frame(rotulo = c("CST", "CFOP"), valor = c(codigo_do_icms, texto_pelo_caminho(detalhe, "prod/CFOP"))),
+    quantidade = c(numero_brasileiro(as.numeric(texto_pelo_caminho(detalhe, "prod/qCom")), 2, 4),
+                   if (is.na(unidade)) "" else unidade),
+    valor_unitario = numero_brasileiro(as.numeric(texto_pelo_caminho(detalhe, "prod/vUnCom")), 2, 10),
+    valor_total = numero_brasileiro(as.numeric(texto_pelo_caminho(detalhe, "prod/vProd"))),
+    bases = bases_do_item(detalhe),
+    tributos = tributos_do_item(detalhe)
+  )
+}
+
+# As bases de cálculo do item (o item 4.3 da NT 2026.010): a do ICMS, a do IBS e da CBS (a mesma para os dois), a do IS
+# e a do IPI. No item monofásico (4.4), a da monofasia: em dinheiro (ad valorem) ou em quantidade (ad rem); no IS por
+# unidade de medida (4.5), também a quantidade tributável.
+bases_do_item = function(detalhe) {
+  rotulos = character()
+  valores = character()
+  base_do_icms = texto_pelo_caminho(detalhe, "imposto/ICMS/*/vBC")
+  if (!is.na(base_do_icms)) {
+    rotulos = c(rotulos, "ICMS")
+    valores = c(valores, numero_brasileiro(as.numeric(base_do_icms)))
+  }
+  base_do_ibs_cbs = texto_pelo_caminho(detalhe, "imposto/IBSCBS/gIBSCBS/vBC")
+  if (!is.na(base_do_ibs_cbs)) {
+    rotulos = c(rotulos, "IBS / CBS")
+    valores = c(valores, numero_brasileiro(as.numeric(base_do_ibs_cbs)))
+  }
+  for (grupo in c("gMonoPadrao", "gMonoReten")) {
+    rotulo_da_monofasia = if (grupo == "gMonoPadrao") "MONO" else "MONO RET."
+    base_do_ibs = base_da_monofasia(detalhe, "IBS", grupo)
+    base_da_cbs = base_da_monofasia(detalhe, "CBS", grupo)
+    if (!is.na(base_do_ibs) && identical(base_do_ibs, base_da_cbs)) {
+      rotulos = c(rotulos, paste("IBS / CBS", rotulo_da_monofasia))
+      valores = c(valores, base_do_ibs)
+    } else {
+      if (!is.na(base_do_ibs)) {
+        rotulos = c(rotulos, paste("IBS", rotulo_da_monofasia))
+        valores = c(valores, base_do_ibs)
+      }
+      if (!is.na(base_da_cbs)) {
+        rotulos = c(rotulos, paste("CBS", rotulo_da_monofasia))
+        valores = c(valores, base_da_cbs)
+      }
+    }
+  }
+  base_do_is = texto_pelo_caminho(detalhe, "imposto/IS/vBCIS")
+  if (!is.na(base_do_is)) {
+    rotulos = c(rotulos, "IS")
+    valores = c(valores, numero_brasileiro(as.numeric(base_do_is)))
+  }
+  if (!is.na(texto_pelo_caminho(detalhe, "imposto/IS/adRemIS"))) {
+    unidade_do_is = texto_pelo_caminho(detalhe, "imposto/IS/uTrib")
+    rotulos = c(rotulos, "IS QTD.")
+    valores = c(valores, paste(numero_brasileiro(as.numeric(texto_pelo_caminho(detalhe, "imposto/IS/qTrib")), 2, 4),
+                               if (is.na(unidade_do_is)) "" else unidade_do_is))
+  }
+  base_do_ipi = texto_pelo_caminho(detalhe, "imposto/IPI/IPITrib/vBC")
+  if (!is.na(base_do_ipi)) {
+    rotulos = c(rotulos, "IPI")
+    valores = c(valores, numero_brasileiro(as.numeric(base_do_ipi)))
+  }
+  data.frame(rotulo = rotulos, valor = trimws(valores))
+}
+
+# A base da monofasia de um tributo (IBS ou CBS) num grupo (gMonoPadrao ou gMonoReten), já no formato: em dinheiro na
+# modalidade ad valorem, em quantidade na ad rem.
+base_da_monofasia = function(detalhe, tributo, grupo) {
+  sufixo = if (grupo == "gMonoReten") "Reten" else ""
+  em_dinheiro = texto_pelo_caminho(detalhe, paste0("imposto/IBSCBS/gIBSCBSMono/g", tributo, "MonoAdValorem/", grupo, "/vBCMono",
+                                                   sufixo))
+  if (!is.na(em_dinheiro)) {
+    return(numero_brasileiro(as.numeric(em_dinheiro)))
+  }
+  em_quantidade = texto_pelo_caminho(detalhe, paste0("imposto/IBSCBS/gIBSCBSMono/g", tributo, "MonoAdRem/", grupo, "/qBCMono",
+                                                     sufixo))
+  if (!is.na(em_quantidade)) {
+    return(numero_brasileiro(as.numeric(em_quantidade), 2, 4))
+  }
+  NA_character_
+}
+
+# As alíquotas e os valores dos tributos do item, na ordem do modelo vertical da NT 2026.010, que as põe duas a duas
+# (ICMS e CBS, IBS UF e IPI, IBS município e IS). A alíquota do IBS e da CBS é a efetiva quando há redução (o gRed); a
+# do monofásico ad rem e a específica do IS são por unidade, sem o "%".
+tributos_do_item = function(detalhe) {
+  rotulos = character()
+  aliquotas = character()
+  valores = character()
+  aliquota_do_icms = texto_pelo_caminho(detalhe, "imposto/ICMS/*/pICMS")
+  valor_do_icms = texto_pelo_caminho(detalhe, "imposto/ICMS/*/vICMS")
+  if (!is.na(aliquota_do_icms) || !is.na(valor_do_icms)) {
+    rotulos = c(rotulos, "ICMS")
+    aliquotas = c(aliquotas, texto_do_percentual(aliquota_do_icms))
+    valores = c(valores, numero_brasileiro(as.numeric(valor_do_icms)))
+  }
+  geral = list(CBS = "gCBS", "IBS UF" = "gIBSUF", "IBS MUN" = "gIBSMun")
+  campos_da_aliquota = c(CBS = "pCBS", "IBS UF" = "pIBSUF", "IBS MUN" = "pIBSMun")
+  campos_do_valor = c(CBS = "vCBS", "IBS UF" = "vIBSUF", "IBS MUN" = "vIBSMun")
+  for (rotulo in c("CBS", "IBS UF", "IPI", "IBS MUN", "IS")) {
+    if (rotulo == "IPI") {
+      aliquota_do_ipi = texto_pelo_caminho(detalhe, "imposto/IPI/IPITrib/pIPI")
+      valor_por_unidade = texto_pelo_caminho(detalhe, "imposto/IPI/IPITrib/vUnid")
+      valor_do_ipi = texto_pelo_caminho(detalhe, "imposto/IPI/IPITrib/vIPI")
+      if (!is.na(valor_do_ipi)) {
+        rotulos = c(rotulos, "IPI")
+        aliquotas = c(aliquotas, if (!is.na(aliquota_do_ipi)) texto_do_percentual(aliquota_do_ipi) else
+          numero_brasileiro(as.numeric(valor_por_unidade), 2, 4))
+        valores = c(valores, numero_brasileiro(as.numeric(valor_do_ipi)))
+      }
+    } else if (rotulo == "IS") {
+      valor_do_is = texto_pelo_caminho(detalhe, "imposto/IS/vIS")
+      if (!is.na(valor_do_is)) {
+        rotulos = c(rotulos, "IS")
+        aliquotas = c(aliquotas, texto_do_percentual(texto_pelo_caminho(detalhe, "imposto/IS/pIS")))
+        valores = c(valores, numero_brasileiro(as.numeric(valor_do_is)))
+      }
+    } else {
+      caminho_do_grupo = paste0("imposto/IBSCBS/gIBSCBS/", geral[[rotulo]], "/")
+      valor = texto_pelo_caminho(detalhe, paste0(caminho_do_grupo, campos_do_valor[[rotulo]]))
+      if (!is.na(valor)) {
+        aliquota = texto_pelo_caminho(detalhe, paste0(caminho_do_grupo, "gRed/pAliqEfet"))
+        if (is.na(aliquota)) {
+          aliquota = texto_pelo_caminho(detalhe, paste0(caminho_do_grupo, campos_da_aliquota[[rotulo]]))
+        }
+        rotulos = c(rotulos, rotulo)
+        aliquotas = c(aliquotas, texto_do_percentual(aliquota))
+        valores = c(valores, numero_brasileiro(as.numeric(valor)))
+      }
+    }
+  }
+  monofasia = tributos_da_monofasia(detalhe)
+  rotulos = c(rotulos, monofasia$rotulo)
+  aliquotas = c(aliquotas, monofasia$aliquota)
+  valores = c(valores, monofasia$valor)
+  # A alíquota específica do IS por unidade de medida (o item 4.5): à parte da percentual, com a unidade tributável.
+  especifica_do_is = texto_pelo_caminho(detalhe, "imposto/IS/adRemIS")
+  if (!is.na(especifica_do_is)) {
+    unidade_do_is = texto_pelo_caminho(detalhe, "imposto/IS/uTrib")
+    rotulos = c(rotulos, "IS ESP.")
+    aliquotas = c(aliquotas, paste0(numero_brasileiro(as.numeric(especifica_do_is), 2, 4),
+                                    if (is.na(unidade_do_is)) "" else paste0("/", unidade_do_is)))
+    valores = c(valores, "")
+  }
+  data.frame(rotulo = rotulos, aliquota = aliquotas, valor = valores)
+}
+
+# Os tributos do item monofásico (o grupo gIBSCBSMono, item 4.4 da NT 2026.010), da tributação padrão e da sujeita a
+# retenção: na ad valorem, o IBS da UF e o do município e a CBS, com a alíquota em "%"; na ad rem, o IBS e a CBS, com a
+# alíquota por unidade de medida.
+tributos_da_monofasia = function(detalhe) {
+  rotulos = character()
+  aliquotas = character()
+  valores = character()
+  monofasia = "imposto/IBSCBS/gIBSCBSMono/"
+  # Coluna: o rótulo, o caminho da alíquota, o caminho do valor e se a alíquota é por unidade.
+  campos = utils::read.table(header = TRUE, sep = ";", strip.white = TRUE, stringsAsFactors = FALSE, text = "
+rotulo           ; aliquota                                       ; valor                                          ; por_unidade
+CBS MONO         ; gCBSMonoAdValorem/gMonoPadrao/pAliqMonoCBS     ; gCBSMonoAdValorem/gMonoPadrao/vCBSMono         ; FALSE
+CBS MONO         ; gCBSMonoAdRem/gMonoPadrao/adRemCBS             ; gCBSMonoAdRem/gMonoPadrao/vCBSMono             ; TRUE
+IBS UF MONO      ; gIBSMonoAdValorem/gMonoPadrao/pAliqMonoUF      ; gIBSMonoAdValorem/gMonoPadrao/vIBSMonoUF       ; FALSE
+IBS MONO         ; gIBSMonoAdRem/gMonoPadrao/adRemIBS             ; gIBSMonoAdRem/gMonoPadrao/vIBSMono             ; TRUE
+IBS MUN MONO     ; gIBSMonoAdValorem/gMonoPadrao/pAliqMonoMun     ; gIBSMonoAdValorem/gMonoPadrao/vIBSMonoMun      ; FALSE
+CBS MONO RET.    ; gCBSMonoAdValorem/gMonoReten/pAliqMonoReten    ; gCBSMonoAdValorem/gMonoReten/vCBSMonoReten     ; FALSE
+CBS MONO RET.    ; gCBSMonoAdRem/gMonoReten/adRemCBSReten         ; gCBSMonoAdRem/gMonoReten/vCBSMonoReten         ; TRUE
+IBS MONO RET.    ; gIBSMonoAdValorem/gMonoReten/pAliqMonoReten    ; gIBSMonoAdValorem/gMonoReten/vIBSMonoReten     ; FALSE
+IBS MONO RET.    ; gIBSMonoAdRem/gMonoReten/adRemIBSReten         ; gIBSMonoAdRem/gMonoReten/vIBSMonoReten         ; TRUE
+")
+  for (posicao in seq_len(nrow(campos))) {
+    valor = texto_pelo_caminho(detalhe, paste0(monofasia, campos$valor[posicao]))
+    if (is.na(valor)) {
+      next
+    }
+    aliquota = texto_pelo_caminho(detalhe, paste0(monofasia, campos$aliquota[posicao]))
+    rotulos = c(rotulos, campos$rotulo[posicao])
+    aliquotas = c(aliquotas, if (campos$por_unidade[posicao]) numero_brasileiro(as.numeric(aliquota), 2, 4) else
+      texto_do_percentual(aliquota))
+    valores = c(valores, numero_brasileiro(as.numeric(valor)))
+  }
+  data.frame(rotulo = rotulos, aliquota = aliquotas, valor = valores)
+}
+
+# A alíquota em percentual, com até 4 casas e o "%" (vazia quando o XML não a traz).
+texto_do_percentual = function(aliquota) {
+  if (is.na(aliquota)) {
+    return("")
+  }
+  paste0(numero_brasileiro(as.numeric(aliquota), 2, 4), "%")
 }
 
 # O FCP do item, com os campos que o item 3.1.7 do manual manda imprimir nas informações adicionais do produto.
@@ -293,36 +554,76 @@ dados_da_nfe_em_contingencia = function(nota) {
   paste0(sem_digito, digito_modulo_11(sum(algarismos * pesos)))
 }
 
-# A altura do quadro dos produtos na primeira folha (o 3.8.1: 6,77 cm), com o espaço da fatura e do ISSQN quando a nota
-# não os tem (o 3.3.2 e o 3.3.3), e o deslocamento dos quadros de baixo.
-geometria_da_primeira_folha = function(nota) {
-  sem_fatura = all(is.na(c(nota$fatura, nota$fatura_valor_original, nota$fatura_desconto, nota$fatura_valor_liquido))) &&
-    length(nota$duplicatas) == 0
-  sem_issqn = is.na(nota$servicos)
-  subida = if (sem_fatura) 1.27 else 0
-  altura_dos_produtos = 6.77 + subida + if (sem_issqn) 1.27 else 0
-  list(sem_fatura = sem_fatura, sem_issqn = sem_issqn, subida = subida, topo_dos_produtos = 17.87 - subida,
-       altura_dos_produtos = altura_dos_produtos)
+# Se algum dos valores existe e não é zero: os campos condicionais da NT 2026.010 (item 4.6) só aparecem assim (o vFCP
+# e o vFCPST são obrigatórios no total, e vêm zerados na nota que não os tem).
+algum_valor_diferente_de_zero = function(valores) {
+  numeros = suppressWarnings(as.numeric(valores))
+  any(!is.na(numeros) & numeros != 0)
 }
 
-# As linhas do quadro dos produtos: a primeira de cada item (com as colunas), as que continuam a descrição e as das
-# informações adicionais do produto. As informações complementares que não cabem no campo delas vêm depois, numa
-# folha adicional.
+# Onde começa cada quadro da primeira folha, de cima para baixo, na ordem do modelo vertical da NT 2026.010: o
+# destinatário, a fatura (quando a nota a tem), os totais dos produtos e da nota, os do ICMS e do IPI (com a linha do
+# FCP e a do ICMS monofásico quando a nota as tem), os do IBS, da CBS e do IS (com a linha da monofasia quando a nota a
+# tem), o ISSQN (quando a nota o tem), o transportador e os produtos, que ficam com o espaço até os dados adicionais.
+geometria_da_primeira_folha = function(nota) {
+  tem_fatura = !all(is.na(c(nota$fatura, nota$fatura_valor_original, nota$fatura_desconto, nota$fatura_valor_liquido))) ||
+    length(nota$duplicatas) > 0
+  tem_fcp = algum_valor_diferente_de_zero(c(nota$valor_fcp, nota$valor_fcp_st, nota$valor_difal, nota$valor_fcp_uf_destino))
+  tem_icms_monofasico = algum_valor_diferente_de_zero(c(nota$base_icms_monofasico, nota$valor_icms_monofasico,
+                                                        nota$base_icms_monofasico_retencao, nota$valor_icms_monofasico_retencao))
+  tem_issqn = !is.na(nota$servicos)
+  y = FIM_DO_CABECALHO
+  topo_do_destinatario = y
+  y = y + ESPACO_DO_TITULO_DO_QUADRO + 3 * ALTURA_DA_LINHA_DE_CAMPOS
+  topo_da_fatura = NA
+  if (tem_fatura) {
+    topo_da_fatura = y
+    y = y + ESPACO_DO_TITULO_DO_QUADRO + ALTURA_DA_LINHA_DE_CAMPOS
+  }
+  topo_dos_totais = y
+  y = y + ESPACO_DO_TITULO_DO_QUADRO + 2 * ALTURA_DA_LINHA_DE_CAMPOS
+  topo_do_icms = y
+  y = y + ESPACO_DO_TITULO_DO_QUADRO + (1 + tem_fcp + tem_icms_monofasico) * ALTURA_DA_LINHA_DE_CAMPOS
+  topo_do_ibs = y
+  y = y + ESPACO_DO_TITULO_DO_QUADRO + (1 + nota$tem_grupo_monofasico) * ALTURA_DA_LINHA_DE_CAMPOS
+  topo_do_issqn = NA
+  if (tem_issqn) {
+    topo_do_issqn = y
+    y = y + ESPACO_DO_TITULO_DO_QUADRO + ALTURA_DA_LINHA_DE_CAMPOS
+  }
+  topo_do_transporte = y
+  y = y + ESPACO_DO_TITULO_DO_QUADRO + 3 * ALTURA_DA_LINHA_DE_CAMPOS
+  topo_dos_produtos = y + ESPACO_DO_TITULO_DO_QUADRO
+  list(topo_do_destinatario = topo_do_destinatario, topo_da_fatura = topo_da_fatura, topo_dos_totais = topo_dos_totais,
+       topo_do_icms = topo_do_icms, tem_fcp = tem_fcp, tem_icms_monofasico = tem_icms_monofasico, topo_do_ibs = topo_do_ibs,
+       topo_do_issqn = topo_do_issqn, topo_do_transporte = topo_do_transporte, topo_dos_produtos = topo_dos_produtos,
+       altura_dos_produtos = FIM_DOS_PRODUTOS_NA_PRIMEIRA_FOLHA - topo_dos_produtos)
+}
+
+# A largura do campo das informações complementares: com o QR Code, os dados adicionais dividem a largura em três.
+largura_das_informacoes_complementares = function(nota) {
+  if (is.na(nota$qrcode)) 12.95 else 9.65
+}
+
+# As linhas do quadro dos produtos: cada item ocupa as linhas da coluna que mais precisa (a descrição quebrada, as
+# bases, os pares de alíquotas e de valores), e cada linha diz o item, a posição dentro dele e o texto da descrição.
+# As informações complementares que não cabem no campo delas vêm depois, numa folha adicional.
 linhas_dos_produtos_do_danfe = function(itens) {
   largura_da_descricao = COLUNAS_DOS_PRODUTOS_DO_DANFE$largura[COLUNAS_DOS_PRODUTOS_DO_DANFE$coluna == "descricao"] - 0.1
   linhas = list()
-  for (posicao in seq_len(nrow(itens))) {
-    descricao = quebrar_texto(itens$descricao[posicao], largura_da_descricao, TAMANHO_DOS_PRODUTOS)
-    adicionais = quebrar_texto(itens$adicionais[posicao], largura_da_descricao, TAMANHO_DOS_PRODUTOS)
-    textos = c(descricao, adicionais)
-    if (length(textos) == 0) {
-      textos = ""
-    }
-    linhas[[length(linhas) + 1]] = data.frame(item = posicao, primeira = c(TRUE, rep(FALSE, length(textos) - 1)),
+  for (posicao in seq_along(itens)) {
+    item = itens[[posicao]]
+    textos = c(quebrar_texto(item$descricao, largura_da_descricao, TAMANHO_DOS_PRODUTOS),
+               quebrar_texto(item$adicionais, largura_da_descricao, TAMANHO_DOS_PRODUTOS),
+               quebrar_texto(item$identificacao, largura_da_descricao, TAMANHO_DOS_PRODUTOS))
+    quantas = max(1, length(textos), nrow(item$cst_cfop), length(item$quantidade), nrow(item$bases),
+                  ceiling(nrow(item$tributos) / 2))
+    textos = c(textos, rep("", quantas - length(textos)))
+    linhas[[length(linhas) + 1]] = data.frame(item = posicao, linha = seq_len(quantas), primeira = seq_len(quantas) == 1,
                                               texto = textos)
   }
   if (length(linhas) == 0) {
-    return(data.frame(item = integer(), primeira = logical(), texto = character()))
+    return(data.frame(item = integer(), linha = integer(), primeira = logical(), texto = character()))
   }
   do.call(rbind, linhas)
 }
@@ -331,12 +632,13 @@ linhas_dos_produtos_do_danfe = function(itens) {
 # informações complementares que sobram na última. Cada folha diz as linhas dos produtos e as das informações.
 paginar_o_danfe = function(nota) {
   geometria = geometria_da_primeira_folha(nota)
-  linhas = linhas_dos_produtos_do_danfe(nota$itens)
-  cabe_na_primeira = floor((geometria$altura_dos_produtos - 0.45) / ALTURA_DA_LINHA_DOS_PRODUTOS)
-  cabe_nas_outras = floor((ALTURA_DO_A4 - 0.3 - 8.58 - 0.45) / ALTURA_DA_LINHA_DOS_PRODUTOS)
+  linhas = linhas_dos_produtos_do_danfe(nota$itens_do_quadro)
+  cabe_na_primeira = max(0, floor((geometria$altura_dos_produtos - 0.45) / ALTURA_DA_LINHA_DOS_PRODUTOS))
+  cabe_nas_outras = floor((ALTURA_DO_A4 - 0.3 - TOPO_DOS_PRODUTOS_NAS_OUTRAS_FOLHAS - 0.45) / ALTURA_DA_LINHA_DOS_PRODUTOS)
   informacoes = texto_das_informacoes_complementares(nota)
-  linhas_das_informacoes = quebrar_texto(informacoes, 12.95 - 0.15, TAMANHO_DOS_PRODUTOS)
-  cabe_nas_informacoes = floor((3.07 - 0.3) / ALTURA_DA_LINHA_DOS_PRODUTOS)
+  linhas_das_informacoes = quebrar_texto(informacoes, largura_das_informacoes_complementares(nota) - 0.15,
+                                         TAMANHO_DOS_PRODUTOS)
+  cabe_nas_informacoes = floor((ALTURA_DOS_DADOS_ADICIONAIS - 0.3) / ALTURA_DA_LINHA_DOS_PRODUTOS)
   sobra_das_informacoes = character()
   if (length(linhas_das_informacoes) > cabe_nas_informacoes) {
     sobra_das_informacoes = linhas_das_informacoes[-seq_len(cabe_nas_informacoes - 1)]
@@ -348,7 +650,7 @@ paginar_o_danfe = function(nota) {
   while (inicio <= nrow(linhas) || length(paginas) == 0) {
     fim = min(nrow(linhas), inicio + capacidade - 1)
     # O item que não cabe inteiro vai para a folha seguinte, se começar no meio dela.
-    if (fim < nrow(linhas) && !linhas$primeira[fim + 1]) {
+    if (fim >= inicio && fim < nrow(linhas) && !linhas$primeira[fim + 1]) {
       comeco_do_item = max(which(linhas$primeira[inicio:fim])) + inicio - 1
       if (comeco_do_item > inicio) {
         fim = comeco_do_item - 1
@@ -356,7 +658,7 @@ paginar_o_danfe = function(nota) {
     }
     paginas[[length(paginas) + 1]] = list(linhas = linhas[seq_len(max(0, fim - inicio + 1)) + inicio - 1, , drop = FALSE],
                                           informacoes = character(), continuacao = character())
-    inicio = fim + 1
+    inicio = max(inicio, fim + 1)
     capacidade = cabe_nas_outras
     if (nrow(linhas) == 0) {
       break
@@ -403,12 +705,13 @@ desenhar_pagina_do_danfe = function(nota, pagina, numero, total) {
   desenhar_cabecalho_do_danfe(nota, numero, total)
   if (numero == 1) {
     geometria = geometria_da_primeira_folha(nota)
-    desenhar_destinatario_do_danfe(nota)
-    desenhar_impostos_e_transporte_do_danfe(nota, geometria)
+    desenhar_destinatario_do_danfe(nota, geometria$topo_do_destinatario)
+    desenhar_totais_e_transporte_do_danfe(nota, geometria)
     desenhar_produtos_do_danfe(nota, pagina, geometria$topo_dos_produtos, geometria$altura_dos_produtos)
-    desenhar_rodape_do_danfe(nota, pagina, geometria)
+    desenhar_dados_adicionais_do_danfe(nota, pagina)
   } else {
-    desenhar_produtos_do_danfe(nota, pagina, 8.58, ALTURA_DO_A4 - 0.3 - 8.58)
+    desenhar_produtos_do_danfe(nota, pagina, TOPO_DOS_PRODUTOS_NAS_OUTRAS_FOLHAS,
+                               ALTURA_DO_A4 - 0.3 - TOPO_DOS_PRODUTOS_NAS_OUTRAS_FOLHAS)
   }
 }
 
@@ -431,7 +734,8 @@ numero_da_nota_formatado = function(numero) {
 }
 
 # O cabeçalho que se repete em toda folha: o emitente, o quadro do DANFE, o código de barras, a chave, a consulta e o
-# protocolo, a natureza da operação e as inscrições.
+# protocolo, a natureza da operação, as inscrições e a linha do CRT com o tipo de regime de apuração do IBS e da CBS,
+# reservado (o item 4.2 da NT 2026.010).
 desenhar_cabecalho_do_danfe = function(nota, numero, total) {
   endereco = paste0(nota$emitente_logradouro, ", ", nota$emitente_numero,
                     ifelse(is.na(nota$emitente_complemento), "", paste0(" - ", nota$emitente_complemento)))
@@ -497,73 +801,143 @@ desenhar_cabecalho_do_danfe = function(nota, numero, total) {
   desenhar_caixa(0.25, 7.31, 6.86, 0.85, titulo = "INSCRI\u00c7\u00c3O ESTADUAL", conteudo = nota$emitente_ie, tamanho_do_conteudo = 9)
   desenhar_caixa(7.11, 7.31, 6.86, 0.85, titulo = "INSCRI\u00c7\u00c3O ESTADUAL DO SUBST. TRIBUT\u00c1RIO",
                  conteudo = nota$emitente_iest, tamanho_do_conteudo = 9)
-  desenhar_caixa(13.97, 7.31, 6.86, 0.85, titulo = "CNPJ", conteudo = documento_formatado(nota$emitente_documento),
+  desenhar_caixa(13.97, 7.31, 6.86, 0.85, titulo = "CNPJ / CPF", conteudo = documento_formatado(nota$emitente_documento),
                  tamanho_do_conteudo = 9)
+  crt = nota$emitente_crt
+  texto_do_crt = if (!is.na(crt) && crt %in% names(TEXTOS_DO_CRT)) TEXTOS_DO_CRT[[crt]] else crt
+  desenhar_caixa(0.25, 8.16, 12.54, 0.85, titulo = "C\u00d3DIGO DO REGIME TRIBUT\u00c1RIO", conteudo = texto_do_crt,
+                 tamanho_do_conteudo = 9)
+  desenhar_caixa(12.79, 8.16, 8.03, 0.85, titulo = "TIPO DE REGIME DE APURA\u00c7\u00c3O DO IBS E DA CBS")
 }
 
-desenhar_destinatario_do_danfe = function(nota) {
-  desenhar_texto("DESTINAT\u00c1RIO/REMETENTE", 0.25, 8.20, tamanho = 6, negrito = TRUE)
+desenhar_destinatario_do_danfe = function(nota, topo) {
+  desenhar_texto("DESTINAT\u00c1RIO / REMETENTE", 0.25, topo + 0.04, tamanho = 6, negrito = TRUE)
+  linha_1 = topo + ESPACO_DO_TITULO_DO_QUADRO
+  linha_2 = linha_1 + ALTURA_DA_LINHA_DE_CAMPOS
+  linha_3 = linha_2 + ALTURA_DA_LINHA_DE_CAMPOS
   endereco = paste0(nota$destinatario_logradouro, ifelse(is.na(nota$destinatario_numero), "", paste0(", ", nota$destinatario_numero)),
                     ifelse(is.na(nota$destinatario_complemento), "", paste0(" - ", nota$destinatario_complemento)))
-  desenhar_caixa(0.25, 8.58, 12.32, 0.85, titulo = "NOME/RAZ\u00c3O SOCIAL", conteudo = nota$destinatario_nome, tamanho_do_conteudo = 9)
-  desenhar_caixa(12.57, 8.58, 5.33, 0.85, titulo = "CNPJ/CPF", conteudo = documento_formatado(nota$destinatario_documento),
-                 tamanho_do_conteudo = 9, negrito = TRUE)
-  desenhar_caixa(17.90, 8.58, 2.92, 0.85, titulo = "DATA DA EMISS\u00c3O", conteudo = data_do_xml(nota$emissao), tamanho_do_conteudo = 9)
-  desenhar_caixa(0.25, 9.43, 10.16, 0.85, titulo = "ENDERE\u00c7O", conteudo = if (is.na(nota$destinatario_logradouro)) NA else endereco,
+  desenhar_caixa(0.25, linha_1, 12.32, 0.85, titulo = "NOME / RAZ\u00c3O SOCIAL", conteudo = nota$destinatario_nome,
                  tamanho_do_conteudo = 9)
-  desenhar_caixa(10.41, 9.43, 4.83, 0.85, titulo = "BAIRRO/DISTRITO", conteudo = nota$destinatario_bairro, tamanho_do_conteudo = 9)
-  desenhar_caixa(15.24, 9.43, 2.67, 0.85, titulo = "CEP", conteudo = cep_formatado(nota$destinatario_cep), tamanho_do_conteudo = 9)
-  desenhar_caixa(17.91, 9.43, 2.91, 0.85, titulo = "DATA DA SA\u00cdDA/ENTRADA", conteudo = data_do_xml(nota$saida),
+  desenhar_caixa(12.57, linha_1, 5.33, 0.85, titulo = "CNPJ / CPF", conteudo = documento_formatado(nota$destinatario_documento),
                  tamanho_do_conteudo = 9, negrito = TRUE)
-  desenhar_caixa(0.25, 10.28, 7.11, 0.85, titulo = "MUNIC\u00cdPIO", conteudo = nota$destinatario_municipio, tamanho_do_conteudo = 9)
-  desenhar_caixa(7.36, 10.28, 4.06, 0.85, titulo = "FONE/FAX", conteudo = nota$destinatario_fone, tamanho_do_conteudo = 9)
-  desenhar_caixa(11.42, 10.28, 1.14, 0.85, titulo = "UF", conteudo = nota$destinatario_uf, tamanho_do_conteudo = 9)
-  desenhar_caixa(12.56, 10.28, 5.33, 0.85, titulo = "INSCRI\u00c7\u00c3O ESTADUAL", conteudo = nota$destinatario_ie, tamanho_do_conteudo = 9)
+  desenhar_caixa(17.90, linha_1, 2.92, 0.85, titulo = "DATA DA EMISS\u00c3O", conteudo = data_do_xml(nota$emissao),
+                 tamanho_do_conteudo = 9)
+  desenhar_caixa(0.25, linha_2, 10.16, 0.85, titulo = "ENDERE\u00c7O",
+                 conteudo = if (is.na(nota$destinatario_logradouro)) NA else endereco, tamanho_do_conteudo = 9)
+  desenhar_caixa(10.41, linha_2, 4.83, 0.85, titulo = "BAIRRO / DISTRITO", conteudo = nota$destinatario_bairro,
+                 tamanho_do_conteudo = 9)
+  desenhar_caixa(15.24, linha_2, 2.67, 0.85, titulo = "CEP", conteudo = cep_formatado(nota$destinatario_cep), tamanho_do_conteudo = 9)
+  desenhar_caixa(17.91, linha_2, 2.91, 0.85, titulo = "DATA DA SA\u00cdDA / ENTRADA", conteudo = data_do_xml(nota$saida),
+                 tamanho_do_conteudo = 9, negrito = TRUE)
+  desenhar_caixa(0.25, linha_3, 7.11, 0.85, titulo = "MUNIC\u00cdPIO", conteudo = nota$destinatario_municipio, tamanho_do_conteudo = 9)
+  desenhar_caixa(7.36, linha_3, 4.06, 0.85, titulo = "FONE / FAX", conteudo = nota$destinatario_fone, tamanho_do_conteudo = 9)
+  desenhar_caixa(11.42, linha_3, 1.14, 0.85, titulo = "UF", conteudo = nota$destinatario_uf, tamanho_do_conteudo = 9)
+  desenhar_caixa(12.56, linha_3, 5.33, 0.85, titulo = "INSCRI\u00c7\u00c3O ESTADUAL", conteudo = nota$destinatario_ie,
+                 tamanho_do_conteudo = 9)
   hora = if (!is.na(nota$hora_saida)) nota$hora_saida else hora_do_xml(nota$saida)
-  desenhar_caixa(17.89, 10.28, 2.93, 0.85, titulo = "HORA DA SA\u00cdDA/ENTRADA", conteudo = hora, tamanho_do_conteudo = 9,
+  desenhar_caixa(17.89, linha_3, 2.93, 0.85, titulo = "HORA DA SA\u00cdDA / ENTRADA", conteudo = hora, tamanho_do_conteudo = 9,
                  negrito = TRUE)
 }
 
-# A fatura, o cálculo do imposto, o transportador e os volumes; sem a fatura, os quadros sobem.
-desenhar_impostos_e_transporte_do_danfe = function(nota, geometria) {
-  if (!geometria$sem_fatura) {
-    desenhar_texto("FATURA/DUPLICATAS", 0.25, 11.13, tamanho = 6, negrito = TRUE)
-    desenhar_caixa(0.25, 11.51, 20.57, 0.85, conteudo = nota$quadro_da_fatura$linhas, tamanho_do_conteudo = 9)
+# Uma linha de campos de valor, de larguras iguais, ocupando a largura do quadro (20,57 cm): cada campo com o título e
+# o valor em dinheiro à direita (ou já formatado, quando vem com o formato).
+desenhar_linha_de_valores = function(y, titulos, valores, ja_formatados = FALSE, negrito = FALSE) {
+  largura = 20.57 / length(titulos)
+  for (posicao in seq_along(titulos)) {
+    conteudo = if (ja_formatados) valores[posicao] else numero_brasileiro(as.numeric(valores[posicao]))
+    desenhar_caixa(0.25 + (posicao - 1) * largura, y, largura, ALTURA_DA_LINHA_DE_CAMPOS, titulo = titulos[posicao],
+                   conteudo = conteudo, tamanho_do_conteudo = 9, alinhamento = "right", negrito = negrito)
   }
-  topo = 12.36 - geometria$subida
-  desenhar_texto("C\u00c1LCULO DO IMPOSTO", 0.25, topo + 0.04, tamanho = 6, negrito = TRUE)
-  linha_1 = topo + 0.42
-  linha_2 = linha_1 + 0.85
-  valores = list(
-    list(0.25, linha_1, 4.06, "BASE DE C\u00c1LCULO DO ICMS", nota$base_icms), list(4.31, linha_1, 4.06, "VALOR DO ICMS", nota$valor_icms),
-    list(8.37, linha_1, 4.06, "BASE DE C\u00c1LCULO DO ICMS ST", nota$base_st), list(12.43, linha_1, 4.06, "VALOR DO ICMS ST", nota$valor_st),
-    list(16.49, linha_1, 4.33, "VALOR TOTAL DOS PRODUTOS", nota$valor_produtos),
-    list(0.25, linha_2, 3.30, "VALOR DO FRETE", nota$valor_frete), list(3.55, linha_2, 3.30, "VALOR DO SEGURO", nota$valor_seguro),
-    list(6.85, linha_2, 3.30, "DESCONTO", nota$valor_desconto), list(10.15, linha_2, 3.30, "OUTRAS DESPESAS ACESS\u00d3RIAS", nota$valor_outros),
-    list(13.45, linha_2, 3.30, "VALOR DO IPI", nota$valor_ipi), list(16.75, linha_2, 4.07, "VALOR TOTAL DA NOTA", nota$valor_nota)
-  )
-  for (valor in valores) {
-    desenhar_caixa(valor[[1]], valor[[2]], valor[[3]], 0.85, titulo = valor[[4]],
-                   conteudo = numero_brasileiro(as.numeric(valor[[5]])), tamanho_do_conteudo = 9, alinhamento = "right",
-                   negrito = identical(valor[[4]], "VALOR TOTAL DA NOTA"))
+}
+
+# A fatura, os totais (dos produtos e da nota; do ICMS e do IPI; do IBS, da CBS e do IS, os itens 4.1 e 4.6 da NT
+# 2026.010), o ISSQN e o transportador com os volumes, cada um onde a geometria da folha diz.
+desenhar_totais_e_transporte_do_danfe = function(nota, geometria) {
+  if (!is.na(geometria$topo_da_fatura)) {
+    desenhar_texto("FATURA / DUPLICATAS", 0.25, geometria$topo_da_fatura + 0.04, tamanho = 6, negrito = TRUE)
+    desenhar_caixa(0.25, geometria$topo_da_fatura + ESPACO_DO_TITULO_DO_QUADRO, 20.57, ALTURA_DA_LINHA_DE_CAMPOS,
+                   conteudo = nota$quadro_da_fatura$linhas, tamanho_do_conteudo = 9)
   }
-  topo = 14.48 - geometria$subida
-  desenhar_texto("TRANSPORTADOR/VOLUMES TRANSPORTADOS", 0.25, topo + 0.04, tamanho = 6, negrito = TRUE)
-  linha_1 = topo + 0.42
-  linha_2 = linha_1 + 0.85
-  linha_3 = linha_2 + 0.85
-  desenhar_caixa(0.25, linha_1, 9.02, 0.85, titulo = "NOME/RAZ\u00c3O SOCIAL", conteudo = nota$transportador_nome, tamanho_do_conteudo = 9)
+  topo = geometria$topo_dos_totais
+  desenhar_texto("TOTAL DOS PRODUTOS E TOTAL DA NOTA", 0.25, topo + 0.04, tamanho = 6, negrito = TRUE)
+  linha = topo + ESPACO_DO_TITULO_DO_QUADRO
+  desenhar_linha_de_valores(linha, c("VALOR TOTAL DOS PRODUTOS", "VALOR DO FRETE", "VALOR DO SEGURO", "DESCONTO",
+                                     "OUTRAS DESPESAS ACESS\u00d3RIAS"),
+                            c(nota$valor_produtos, nota$valor_frete, nota$valor_seguro, nota$valor_desconto, nota$valor_outros))
+  # O total da nota é o vNFTot (com o IBS, a CBS e o IS) quando a nota o traz (o item 4.11 da NT 2026.010).
+  total_da_nota = if (is.na(nota$valor_nota_com_tributos)) nota$valor_nota else nota$valor_nota_com_tributos
+  desenhar_linha_de_valores(linha + ALTURA_DA_LINHA_DE_CAMPOS, "VALOR TOTAL DA NOTA", total_da_nota, negrito = TRUE)
+
+  topo = geometria$topo_do_icms
+  desenhar_texto("TOTAL DO ICMS / IPI", 0.25, topo + 0.04, tamanho = 6, negrito = TRUE)
+  linha = topo + ESPACO_DO_TITULO_DO_QUADRO
+  desenhar_linha_de_valores(linha, c("BASE DE C\u00c1LCULO DO ICMS", "VALOR DO ICMS", "BASE DE C\u00c1LCULO DO ICMS ST",
+                                     "VALOR DO ICMS ST", "VALOR DO IPI"),
+                            c(nota$base_icms, nota$valor_icms, nota$base_st, nota$valor_st, nota$valor_ipi))
+  if (geometria$tem_fcp) {
+    linha = linha + ALTURA_DA_LINHA_DE_CAMPOS
+    desenhar_linha_de_valores(linha, c("VALOR DO FCP", "VALOR DO FCP RETIDO POR ST", "VALOR DO DIFAL NA UF DE DESTINO",
+                                       "VALOR DO FCP NA UF DE DESTINO"),
+                              c(nota$valor_fcp, nota$valor_fcp_st, nota$valor_difal, nota$valor_fcp_uf_destino))
+  }
+  if (geometria$tem_icms_monofasico) {
+    linha = linha + ALTURA_DA_LINHA_DE_CAMPOS
+    # As bases do ICMS monofásico são quantidades (qBCMono e qBCMonoReten), com até 4 casas.
+    desenhar_linha_de_valores(linha, c("BC DO ICMS MONOF\u00c1SICO", "VALOR DO ICMS MONOF\u00c1SICO",
+                                       "BC DO ICMS MONOF\u00c1SICO POR RETEN\u00c7\u00c3O",
+                                       "VALOR DO ICMS MONOF\u00c1SICO POR RETEN\u00c7\u00c3O"),
+                              c(numero_brasileiro(as.numeric(nota$base_icms_monofasico), 2, 4),
+                                numero_brasileiro(as.numeric(nota$valor_icms_monofasico)),
+                                numero_brasileiro(as.numeric(nota$base_icms_monofasico_retencao), 2, 4),
+                                numero_brasileiro(as.numeric(nota$valor_icms_monofasico_retencao))), ja_formatados = TRUE)
+  }
+
+  topo = geometria$topo_do_ibs
+  desenhar_texto("TOTAL DO IBS / CBS / IS", 0.25, topo + 0.04, tamanho = 6, negrito = TRUE)
+  linha = topo + ESPACO_DO_TITULO_DO_QUADRO
+  desenhar_linha_de_valores(linha, c("VALOR DA CBS", "VALOR DO IBS UF", "VALOR DO IBS MUNIC\u00cdPIO",
+                                     "VALOR DO IMPOSTO SELETIVO"),
+                            c(nota$valor_cbs, nota$valor_ibs_uf, nota$valor_ibs_municipio, nota$valor_is))
+  if (nota$tem_grupo_monofasico) {
+    desenhar_linha_de_valores(linha + ALTURA_DA_LINHA_DE_CAMPOS,
+                              c("VALOR DO IBS MONOF\u00c1SICO", "VALOR DA CBS MONOF\u00c1SICA",
+                                "VALOR DO IBS MONOF\u00c1SICO POR RETEN\u00c7\u00c3O",
+                                "VALOR DA CBS MONOF\u00c1SICA POR RETEN\u00c7\u00c3O"),
+                              c(nota$valor_ibs_monofasico, nota$valor_cbs_monofasica, nota$valor_ibs_monofasico_retencao,
+                                nota$valor_cbs_monofasica_retencao))
+  }
+
+  if (!is.na(geometria$topo_do_issqn)) {
+    topo = geometria$topo_do_issqn
+    desenhar_texto("C\u00c1LCULO DO ISSQN", 0.25, topo + 0.04, tamanho = 6, negrito = TRUE)
+    desenhar_linha_de_valores(topo + ESPACO_DO_TITULO_DO_QUADRO,
+                              c("INSCRI\u00c7\u00c3O MUNICIPAL", "VALOR TOTAL DOS SERVI\u00c7OS", "BASE DE C\u00c1LCULO DO ISSQN",
+                                "VALOR DO ISSQN"),
+                              c(if (is.na(nota$emitente_im)) "" else nota$emitente_im, numero_brasileiro(as.numeric(nota$servicos)),
+                                numero_brasileiro(as.numeric(nota$base_iss)), numero_brasileiro(as.numeric(nota$valor_iss))),
+                              ja_formatados = TRUE)
+  }
+
+  topo = geometria$topo_do_transporte
+  desenhar_texto("TRANSPORTADOR / VOLUMES TRANSPORTADOS", 0.25, topo + 0.04, tamanho = 6, negrito = TRUE)
+  linha_1 = topo + ESPACO_DO_TITULO_DO_QUADRO
+  linha_2 = linha_1 + ALTURA_DA_LINHA_DE_CAMPOS
+  linha_3 = linha_2 + ALTURA_DA_LINHA_DE_CAMPOS
+  desenhar_caixa(0.25, linha_1, 9.02, 0.85, titulo = "NOME / RAZ\u00c3O SOCIAL", conteudo = nota$transportador_nome,
+                 tamanho_do_conteudo = 9)
   desenhar_caixa(9.27, linha_1, 2.79, 0.85, titulo = "FRETE POR CONTA", conteudo = texto_da_modalidade_do_frete(nota$modalidade_frete),
-                 tamanho_do_conteudo = 7)
+                 tamanho_do_conteudo = 6)
   desenhar_caixa(12.06, linha_1, 1.78, 0.85, titulo = "C\u00d3DIGO ANTT", conteudo = nota$antt, tamanho_do_conteudo = 8)
   desenhar_caixa(13.84, linha_1, 2.29, 0.85, titulo = "PLACA DO VE\u00cdCULO", conteudo = nota$placa, tamanho_do_conteudo = 9)
   desenhar_caixa(16.13, linha_1, 0.76, 0.85, titulo = "UF", conteudo = nota$placa_uf, tamanho_do_conteudo = 9)
-  desenhar_caixa(16.89, linha_1, 3.93, 0.85, titulo = "CNPJ/CPF", conteudo = documento_formatado(nota$transportador_documento),
+  desenhar_caixa(16.89, linha_1, 3.93, 0.85, titulo = "CNPJ / CPF", conteudo = documento_formatado(nota$transportador_documento),
                  tamanho_do_conteudo = 9)
   desenhar_caixa(0.25, linha_2, 9.02, 0.85, titulo = "ENDERE\u00c7O", conteudo = nota$transportador_endereco, tamanho_do_conteudo = 9)
   desenhar_caixa(9.27, linha_2, 6.86, 0.85, titulo = "MUNIC\u00cdPIO", conteudo = nota$transportador_municipio, tamanho_do_conteudo = 9)
   desenhar_caixa(16.13, linha_2, 0.76, 0.85, titulo = "UF", conteudo = nota$transportador_uf, tamanho_do_conteudo = 9)
-  desenhar_caixa(16.89, linha_2, 3.93, 0.85, titulo = "INSCRI\u00c7\u00c3O ESTADUAL", conteudo = nota$transportador_ie, tamanho_do_conteudo = 9)
+  desenhar_caixa(16.89, linha_2, 3.93, 0.85, titulo = "INSCRI\u00c7\u00c3O ESTADUAL", conteudo = nota$transportador_ie,
+                 tamanho_do_conteudo = 9)
   desenhar_caixa(0.25, linha_3, 2.92, 0.85, titulo = "QUANTIDADE", conteudo = nota$volumes, tamanho_do_conteudo = 9)
   desenhar_caixa(3.17, linha_3, 3.05, 0.85, titulo = "ESP\u00c9CIE", conteudo = nota$especie, tamanho_do_conteudo = 9)
   desenhar_caixa(6.22, linha_3, 3.05, 0.85, titulo = "MARCA", conteudo = nota$marca, tamanho_do_conteudo = 9)
@@ -584,10 +958,10 @@ texto_da_modalidade_do_frete = function(modalidade) {
   textos[[modalidade]]
 }
 
-# O quadro dos produtos: os títulos das colunas, as linhas de cada item (a primeira com as colunas, as outras só com o
-# texto na descrição), o destaque tracejado entre os itens e, quando sobram, as informações complementares.
+# O quadro dos produtos: os títulos das colunas, as linhas de cada item (cada coluna com a sua linha daquela posição do
+# item), o destaque tracejado entre os itens e, quando sobram, as informações complementares.
 desenhar_produtos_do_danfe = function(nota, pagina, topo, altura) {
-  desenhar_texto("DADOS DOS PRODUTOS/SERVI\u00c7OS", 0.25, topo - 0.38, tamanho = 6, negrito = TRUE)
+  desenhar_texto("DADOS DOS PRODUTOS / SERVI\u00c7OS", 0.25, topo - 0.38, tamanho = 6, negrito = TRUE)
   desenhar_caixa(0.25, topo, 20.57, altura)
   colunas = COLUNAS_DOS_PRODUTOS_DO_DANFE
   inicios = 0.25 + cumsum(c(0, colunas$largura))[seq_len(nrow(colunas))]
@@ -607,20 +981,11 @@ desenhar_produtos_do_danfe = function(nota, pagina, topo, altura) {
   y = topo + 0.5
   for (posicao in seq_len(nrow(linhas))) {
     linha = linhas[posicao, ]
-    if (linha$primeira) {
-      if (posicao > 1) {
-        desenhar_linha(0.25, y - 0.03, 20.82, y - 0.03, tracejada = TRUE)
-      }
-      item = nota$itens[linha$item, ]
-      for (numero_da_coluna in seq_len(nrow(colunas))) {
-        coluna = colunas$coluna[numero_da_coluna]
-        texto = if (coluna == "descricao") linha$texto else item[[coluna]]
-        desenhar_texto_na_coluna(texto, inicios[numero_da_coluna], colunas$largura[numero_da_coluna], y,
-                                 colunas$alinhamento[numero_da_coluna])
-      }
-    } else {
-      desenhar_texto_na_coluna(linha$texto, inicios[2], colunas$largura[2], y, "left")
+    # O tracejado fica no meio do espaço entre a última linha do item anterior e a primeira deste.
+    if (linha$primeira && posicao > 1) {
+      desenhar_linha(0.25, y - 0.08, 20.82, y - 0.08, tracejada = TRUE)
     }
+    desenhar_linha_do_item(nota$itens_do_quadro[[linha$item]], linha$linha, linha$texto, inicios, y)
     y = y + ALTURA_DA_LINHA_DOS_PRODUTOS
   }
   if (length(pagina$continuacao) > 0) {
@@ -635,6 +1000,43 @@ desenhar_produtos_do_danfe = function(nota, pagina, topo, altura) {
   }
 }
 
+# Uma linha de um item: em cada coluna, o que fica naquela posição do item (os valores só na primeira; as alíquotas e
+# os valores dos tributos, dois por linha, como no modelo da NT 2026.010).
+desenhar_linha_do_item = function(item, numero_da_linha, texto_da_descricao, inicios, y) {
+  larguras = COLUNAS_DOS_PRODUTOS_DO_DANFE$largura
+  nomes = COLUNAS_DOS_PRODUTOS_DO_DANFE$coluna
+  desenhar_texto_na_coluna(texto_da_descricao, inicios[nomes == "descricao"], larguras[nomes == "descricao"], y, "left")
+  if (numero_da_linha <= nrow(item$cst_cfop)) {
+    desenhar_rotulo_e_valor(item$cst_cfop$rotulo[numero_da_linha], item$cst_cfop$valor[numero_da_linha],
+                            inicios[nomes == "cst_cfop"], larguras[nomes == "cst_cfop"], y)
+  }
+  if (numero_da_linha <= length(item$quantidade)) {
+    desenhar_texto_na_coluna(item$quantidade[numero_da_linha], inicios[nomes == "quantidade"], larguras[nomes == "quantidade"],
+                             y, "right")
+  }
+  if (numero_da_linha == 1) {
+    desenhar_texto_na_coluna(item$valor_unitario, inicios[nomes == "valor_unitario"], larguras[nomes == "valor_unitario"],
+                             y, "right")
+    desenhar_texto_na_coluna(item$valor_total, inicios[nomes == "valor_total"], larguras[nomes == "valor_total"], y, "right")
+  }
+  if (numero_da_linha <= nrow(item$bases)) {
+    desenhar_rotulo_e_valor(item$bases$rotulo[numero_da_linha], item$bases$valor[numero_da_linha],
+                            inicios[nomes == "bases"], larguras[nomes == "bases"], y)
+  }
+  for (lado in 1:2) {
+    posicao = 2 * (numero_da_linha - 1) + lado
+    if (posicao > nrow(item$tributos)) {
+      next
+    }
+    largura_das_aliquotas = larguras[nomes == "aliquotas"] / 2
+    largura_dos_valores = larguras[nomes == "tributos"] / 2
+    desenhar_rotulo_e_valor(item$tributos$rotulo[posicao], item$tributos$aliquota[posicao],
+                            inicios[nomes == "aliquotas"] + (lado - 1) * largura_das_aliquotas, largura_das_aliquotas, y)
+    desenhar_rotulo_e_valor(item$tributos$rotulo[posicao], item$tributos$valor[posicao],
+                            inicios[nomes == "tributos"] + (lado - 1) * largura_dos_valores, largura_dos_valores, y)
+  }
+}
+
 desenhar_texto_na_coluna = function(texto, inicio, largura, y, alinhamento) {
   if (is.na(texto) || texto == "") {
     return(invisible(NULL))
@@ -643,20 +1045,41 @@ desenhar_texto_na_coluna = function(texto, inicio, largura, y, alinhamento) {
   desenhar_texto(texto, x, y, tamanho = TAMANHO_DOS_PRODUTOS, alinhamento = alinhamento)
 }
 
-# O ISSQN (quando a nota tem) e os dados adicionais, no pé da primeira folha.
-desenhar_rodape_do_danfe = function(nota, pagina, geometria) {
-  if (!geometria$sem_issqn) {
-    desenhar_texto("C\u00c1LCULO DO ISSQN", 0.25, 24.68, tamanho = 6, negrito = TRUE)
-    desenhar_caixa(0.25, 25.06, 5.08, 0.85, titulo = "INSCRI\u00c7\u00c3O MUNICIPAL", conteudo = nota$emitente_im, tamanho_do_conteudo = 9)
-    desenhar_caixa(5.33, 25.06, 5.08, 0.85, titulo = "VALOR TOTAL DOS SERVI\u00c7OS",
-                   conteudo = numero_brasileiro(as.numeric(nota$servicos)), tamanho_do_conteudo = 9, alinhamento = "right")
-    desenhar_caixa(10.41, 25.06, 5.08, 0.85, titulo = "BASE DE C\u00c1LCULO DO ISSQN",
-                   conteudo = numero_brasileiro(as.numeric(nota$base_iss)), tamanho_do_conteudo = 9, alinhamento = "right")
-    desenhar_caixa(15.49, 25.06, 5.33, 0.85, titulo = "VALOR DO ISSQN", conteudo = numero_brasileiro(as.numeric(nota$valor_iss)),
-                   tamanho_do_conteudo = 9, alinhamento = "right")
+# O rótulo à esquerda e o valor à direita, no espaço dado; quando os dois não cabem juntos no tamanho dos produtos,
+# saem um ponto menores.
+desenhar_rotulo_e_valor = function(rotulo, valor, inicio, largura, y) {
+  if (is.na(valor) || valor == "") {
+    return(invisible(NULL))
   }
-  desenhar_texto("DADOS ADICIONAIS", 0.25, 25.95, tamanho = 6, negrito = TRUE)
-  desenhar_caixa(0.25, 26.33, 12.95, 3.07, titulo = "INFORMA\u00c7\u00d5ES COMPLEMENTARES", conteudo = pagina$informacoes,
+  tamanho = TAMANHO_DOS_PRODUTOS
+  if (largura_do_texto(rotulo, tamanho) + largura_do_texto(valor, tamanho) + 0.15 > largura) {
+    tamanho = TAMANHO_DOS_PRODUTOS - 1
+  }
+  desenhar_texto(rotulo, inicio + 0.05, y, tamanho = tamanho)
+  desenhar_texto(valor, inicio + largura - 0.05, y, tamanho = tamanho, alinhamento = "right")
+}
+
+# Os dados adicionais, no pé da primeira folha: as informações complementares, o espaço reservado ao fisco e, quando a
+# nota traz o QR Code (o infNFeSupl), o quadro dele (o item 4.7 da NT 2026.010).
+desenhar_dados_adicionais_do_danfe = function(nota, pagina) {
+  desenhar_texto("DADOS ADICIONAIS", 0.25, TOPO_DOS_DADOS_ADICIONAIS - 0.38, tamanho = 6, negrito = TRUE)
+  largura_das_informacoes = largura_das_informacoes_complementares(nota)
+  desenhar_caixa(0.25, TOPO_DOS_DADOS_ADICIONAIS, largura_das_informacoes, ALTURA_DOS_DADOS_ADICIONAIS,
+                 titulo = "INFORMA\u00c7\u00d5ES COMPLEMENTARES", conteudo = pagina$informacoes,
                  tamanho_do_conteudo = TAMANHO_DOS_PRODUTOS)
-  desenhar_caixa(13.20, 26.33, 7.62, 3.07, titulo = "RESERVADO AO FISCO")
+  inicio_do_fisco = 0.25 + largura_das_informacoes
+  if (is.na(nota$qrcode)) {
+    desenhar_caixa(inicio_do_fisco, TOPO_DOS_DADOS_ADICIONAIS, 20.82 - inicio_do_fisco, ALTURA_DOS_DADOS_ADICIONAIS,
+                   titulo = "RESERVADO AO FISCO")
+    return(invisible(NULL))
+  }
+  largura_do_quadro_do_qrcode = 4.00
+  inicio_do_qrcode = 20.82 - largura_do_quadro_do_qrcode
+  desenhar_caixa(inicio_do_fisco, TOPO_DOS_DADOS_ADICIONAIS, inicio_do_qrcode - inicio_do_fisco, ALTURA_DOS_DADOS_ADICIONAIS,
+                 titulo = "RESERVADO AO FISCO")
+  desenhar_caixa(inicio_do_qrcode, TOPO_DOS_DADOS_ADICIONAIS, largura_do_quadro_do_qrcode, ALTURA_DOS_DADOS_ADICIONAIS,
+                 titulo = "QR CODE")
+  lado_do_qrcode = 2.4
+  desenhar_qrcode(nota$qrcode, inicio_do_qrcode + (largura_do_quadro_do_qrcode - lado_do_qrcode) / 2,
+                  TOPO_DOS_DADOS_ADICIONAIS + 0.4, lado_do_qrcode)
 }
