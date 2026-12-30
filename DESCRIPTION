@@ -1,6 +1,6 @@
 Package: RNFe
 Title: Documentos Fiscais Eletrônicos Brasileiros
-Version: 0.0.0.9000
+Version: 0.1.0
 Authors@R: person("Marlon", "Amaral", email = "marlonsouzapro@outlook.com", role = c("aut", "cre"))
 Description: Documentos fiscais eletrônicos brasileiros (NF-e, NFC-e, CT-e,
     GTV-e, MDF-e e NFS-e): monta o XML pelo schema oficial, assina com o
