@@ -51,7 +51,9 @@ colunas, as bases, as alíquotas e os valores do ICMS, do IBS (da UF e do
 município), da CBS, do IPI e do IS. Quando o IBS ou a CBS têm redução de
 alíquota (o grupo \code{gRed}), sai a alíquota efetiva; no item monofásico, os
 campos da monofasia (na modalidade ad rem, a base em quantidade e a
-alíquota por unidade, sem o "\%"); no IS por unidade de medida, também a
+alíquota por unidade, sem o "\%"), cada tributo dela numa linha, com as
+colunas das alíquotas e dos valores inteiras (o nome com o valor não cabe na
+meia coluna); no IS por unidade de medida, também a
 quantidade e a alíquota específica por unidade tributável. Os campos que a
 NT faz condicionais (o FCP e o DIFAL, o ICMS e o IBS e a CBS monofásicos, a
 fatura, o ISSQN e o QR Code) só aparecem quando o XML os traz; o tipo de

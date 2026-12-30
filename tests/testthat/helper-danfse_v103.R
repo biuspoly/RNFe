@@ -60,6 +60,43 @@ nfse_especial_de_condominio = function() {
                         "            </gDesconto>\n          </condominios>\n"))
 }
 
+# A locação que não cabe inteira na página única (o item 2.2 da NT 008): o prestador do Simples Nacional, um
+# destinatário e um intermediário com endereço, a descrição e o xInfComp nos 2000 caracteres do leiaute, e as
+# cobranças e os descontos do condomínio no mesmo IBSCBS.
+nfse_especial_que_nao_cabe_inteira = function() {
+  cobrancas = character()
+  for (numero_da_cobranca in 1:6) {
+    cobrancas = c(cobrancas, paste0(
+      "            <gCobranca>\n              <tpCobranca>01</tpCobranca>\n",
+      "              <xTpCobranca>COBRANCA ", numero_da_cobranca, "</xTpCobranca>\n",
+      "              <vCobranca>10.00</vCobranca>\n            </gCobranca>\n"))
+  }
+  descontos = character()
+  for (numero_do_desconto in 1:6) {
+    descontos = c(descontos, paste0(
+      "            <gDesconto>\n              <tpDesconto>2</tpDesconto>\n",
+      "              <xTpDesconto>DESCONTO ", numero_do_desconto, "</xTpDesconto>\n",
+      "              <vDesconto>1.00</vDesconto>\n            </gDesconto>\n"))
+  }
+  endereco = paste0("          <end>\n            <endNac>\n              <cMun>3304557</cMun>\n",
+                    "              <CEP>20010000</CEP>\n            </endNac>\n            <xLgr>RUA DE TESTE</xLgr>\n",
+                    "            <nro>1</nro>\n            <xBairro>CENTRO</xBairro>\n          </end>\n")
+  texto = trocar_uma_vez(nfse_especial_de_locacao(), "<opSimpNac>1</opSimpNac>",
+                         "<opSimpNac>3</opSimpNac>\n            <regApTribSN>1</regApTribSN>")
+  texto = trocar_uma_vez(texto, "        <indDest>0</indDest>\n",
+                         paste0("        <indDest>1</indDest>\n        <dest>\n          <CNPJ>11444777000161</CNPJ>\n",
+                                "          <xNome>DESTINATARIO DE TESTE</xNome>\n", endereco, "        </dest>\n",
+                                "        <interm>\n          <CPF>12345678909</CPF>\n",
+                                "          <xNome>INTERMEDIARIO DE TESTE</xNome>\n", endereco, "        </interm>\n"))
+  texto = trocar_uma_vez(texto, "<xDescServ>LICENCA DE USO DE SOFTWARE DE TESTE</xDescServ>",
+                         paste0("<xDescServ>", trimws(strrep("DESCRICAO ", 199)), "</xDescServ>"))
+  texto = trocar_uma_vez(texto, "<xInfComp>NFS-E DE TESTE DO PACOTE RNFE - SEM VALOR FISCAL</xInfComp>",
+                         paste0("<xInfComp>", trimws(strrep("INFORMACAO ", 180)), "</xInfComp>"))
+  trocar_uma_vez(texto, "          </imovel>\n",
+                 paste0("          </imovel>\n          <condominios>\n            <dVencOrig>2026-11-05</dVencOrig>\n",
+                        paste(cobrancas, collapse = ""), paste(descontos, collapse = ""), "          </condominios>\n"))
+}
+
 # O prestador do Simples Nacional (opSimpNac 3, ME/EPP) com a alíquota do Simples na linha dos tributos (o pTotTribSN),
 # no leiaute 1.02.
 nfse_do_simples_nacional = function() {

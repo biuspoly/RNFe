@@ -23,7 +23,9 @@ cabeçalho, com o campo do tipo de regime de apuração do IBS e da CBS em branc
 e da nota, os do ICMS e do IPI e os do IBS, da CBS e do Imposto Seletivo, e, em cada item, o NCM e a classificação
 tributária embaixo da descrição e as bases, as alíquotas e os valores do ICMS, do IBS, da CBS, do IPI e do IS. A
 alíquota do IBS e da CBS é a efetiva quando há redução; o item monofásico mostra os campos da monofasia (na modalidade
-ad rem, a base em quantidade e a alíquota por unidade, sem o "%"); o FCP, o DIFAL, o ICMS e o IBS e a CBS monofásicos,
+ad rem, a base em quantidade e a alíquota por unidade, sem o "%"). As alíquotas e os valores vão dois a dois, como no
+modelo (ICMS e CBS, IBS UF e IPI, IBS município e IS); os da monofasia, um por linha, com as colunas inteiras, porque o
+nome deles com o valor não cabe em meia coluna. O item que não cabe no fim de uma folha vai inteiro para a seguinte. O FCP, o DIFAL, o ICMS e o IBS e a CBS monofásicos,
 a fatura, o ISSQN e o QR Code só aparecem quando o XML os traz. O "VALOR TOTAL DA NOTA" é o `vNFTot` (com o IBS, a CBS
 e o IS) quando a nota o tem, e o `vNF` quando não tem; as demais colunas mostram os valores do XML, como a NT permite
 enquanto o preço com os tributos não tem campo próprio. O modelo da NT não tem a coluna do código do produto, que o

@@ -61,7 +61,9 @@ TEXTOS_DO_CRT = c("1" = "1 - SIMPLES NACIONAL", "2" = "2 - SIMPLES NACIONAL - EX
 #' município), da CBS, do IPI e do IS. Quando o IBS ou a CBS têm redução de
 #' alíquota (o grupo `gRed`), sai a alíquota efetiva; no item monofásico, os
 #' campos da monofasia (na modalidade ad rem, a base em quantidade e a
-#' alíquota por unidade, sem o "%"); no IS por unidade de medida, também a
+#' alíquota por unidade, sem o "%"), cada tributo dela numa linha, com as
+#' colunas das alíquotas e dos valores inteiras (o nome com o valor não cabe na
+#' meia coluna); no IS por unidade de medida, também a
 #' quantidade e a alíquota específica por unidade tributável. Os campos que a
 #' NT faz condicionais (o FCP e o DIFAL, o ICMS e o IBS e a CBS monofásicos, a
 #' fatura, o ISSQN e o QR Code) só aparecem quando o XML os traz; o tipo de
@@ -267,99 +269,160 @@ itens_do_quadro_do_danfe = function(informacao) {
 # que o manual manda imprimir ali), o NCM e a classificação tributária do IBS e da CBS (o modelo da NT 2026.010), e as
 # linhas de cada coluna.
 item_do_danfe = function(detalhe) {
-  cst = texto_pelo_caminho(detalhe, "imposto/ICMS/*/CST")
-  csosn = texto_pelo_caminho(detalhe, "imposto/ICMS/*/CSOSN")
-  origem = texto_pelo_caminho(detalhe, "imposto/ICMS/*/orig")
-  codigo_do_icms = paste0(ifelse(is.na(origem), "", origem), ifelse(is.na(cst), ifelse(is.na(csosn), "", csosn), cst))
-  codigo = texto_pelo_caminho(detalhe, "prod/cProd")
+  codigo_do_produto = texto_pelo_caminho(detalhe, "prod/cProd")
   descricao = texto_pelo_caminho(detalhe, "prod/xProd")
-  if (!is.na(codigo)) {
-    descricao = paste(codigo, "-", descricao)
+  if (!is.na(codigo_do_produto)) {
+    descricao = paste(codigo_do_produto, "-", descricao)
   }
-  adicionais = c(texto_pelo_caminho(detalhe, "infAdProd"), texto_do_fcp(detalhe), texto_da_unidade_tributavel(detalhe))
-  adicionais = if (all(is.na(adicionais))) NA_character_ else paste(adicionais[!is.na(adicionais)], collapse = " ")
-  ncm = texto_pelo_caminho(detalhe, "prod/NCM")
-  classificacao = texto_pelo_caminho(detalhe, "imposto/IBSCBS/cClassTrib")
-  identificacao = c(if (is.na(ncm)) NA_character_ else paste0("[NCM ", ncm, "]"),
-                    if (is.na(classificacao)) NA_character_ else paste0("[cClassTrib ", classificacao, "]"))
-  identificacao = if (all(is.na(identificacao))) NA_character_ else paste(identificacao[!is.na(identificacao)], collapse = " ")
-  unidade = texto_pelo_caminho(detalhe, "prod/uCom")
+  unidade_comercial = texto_pelo_caminho(detalhe, "prod/uCom")
+  if (is.na(unidade_comercial)) {
+    unidade_comercial = ""
+  }
+  tributos = tributos_do_item(detalhe)
   list(
-    descricao = descricao, adicionais = adicionais, identificacao = identificacao,
-    cst_cfop = data.frame(rotulo = c("CST", "CFOP"), valor = c(codigo_do_icms, texto_pelo_caminho(detalhe, "prod/CFOP"))),
-    quantidade = c(numero_brasileiro(as.numeric(texto_pelo_caminho(detalhe, "prod/qCom")), 2, 4),
-                   if (is.na(unidade)) "" else unidade),
+    descricao = descricao,
+    adicionais = informacoes_adicionais_do_item(detalhe),
+    identificacao = identificacao_do_item(detalhe),
+    cst_cfop = data.frame(rotulo = c("CST", "CFOP"),
+                          valor = c(codigo_do_icms_do_item(detalhe), texto_pelo_caminho(detalhe, "prod/CFOP"))),
+    quantidade = c(numero_brasileiro(as.numeric(texto_pelo_caminho(detalhe, "prod/qCom")), 2, 4), unidade_comercial),
     valor_unitario = numero_brasileiro(as.numeric(texto_pelo_caminho(detalhe, "prod/vUnCom")), 2, 10),
     valor_total = numero_brasileiro(as.numeric(texto_pelo_caminho(detalhe, "prod/vProd"))),
     bases = bases_do_item(detalhe),
-    tributos = tributos_do_item(detalhe)
+    tributos = tributos,
+    posicoes_dos_tributos = posicoes_dos_tributos(tributos)
   )
+}
+
+# Em que linha do item e em que metade das colunas das alíquotas e dos valores fica cada tributo: os do modelo da NT
+# 2026.010, dois a dois (a metade 0 à esquerda, a 1 à direita); os da monofasia, um por linha, nas colunas inteiras
+# (metade NA), porque o rótulo deles com o valor não cabe na meia coluna nem um ponto menor.
+posicoes_dos_tributos = function(tributos) {
+  dois_a_dois = which(!tributos$linha_inteira)
+  um_por_linha = which(tributos$linha_inteira)
+  linhas_dos_pares = ceiling(length(dois_a_dois) / 2)
+  data.frame(tributo = c(dois_a_dois, um_por_linha),
+             linha = c(ceiling(seq_along(dois_a_dois) / 2), linhas_dos_pares + seq_along(um_por_linha)),
+             metade = c((seq_along(dois_a_dois) - 1) %% 2, rep(NA, length(um_por_linha))))
+}
+
+# O código do ICMS do item: a origem e o CST (ou o CSOSN, no Simples Nacional).
+codigo_do_icms_do_item = function(detalhe) {
+  origem = texto_pelo_caminho(detalhe, "imposto/ICMS/*/orig")
+  if (is.na(origem)) {
+    origem = ""
+  }
+  situacao_tributaria = texto_pelo_caminho(detalhe, "imposto/ICMS/*/CST")
+  if (is.na(situacao_tributaria)) {
+    situacao_tributaria = texto_pelo_caminho(detalhe, "imposto/ICMS/*/CSOSN")
+  }
+  if (is.na(situacao_tributaria)) {
+    situacao_tributaria = ""
+  }
+  paste0(origem, situacao_tributaria)
+}
+
+# As informações adicionais do produto: o infAdProd, o FCP e a unidade tributável, nessa ordem.
+informacoes_adicionais_do_item = function(detalhe) {
+  informacoes_adicionais = c(texto_pelo_caminho(detalhe, "infAdProd"), texto_do_fcp(detalhe),
+                             texto_da_unidade_tributavel(detalhe))
+  informacoes_adicionais = informacoes_adicionais[!is.na(informacoes_adicionais)]
+  if (length(informacoes_adicionais) == 0) {
+    return(NA_character_)
+  }
+  paste(informacoes_adicionais, collapse = " ")
+}
+
+# O NCM e a classificação tributária do IBS e da CBS, cada um entre colchetes.
+identificacao_do_item = function(detalhe) {
+  ncm = texto_pelo_caminho(detalhe, "prod/NCM")
+  classificacao_tributaria = texto_pelo_caminho(detalhe, "imposto/IBSCBS/cClassTrib")
+  identificacao = character()
+  if (!is.na(ncm)) {
+    identificacao = c(identificacao, paste0("[NCM ", ncm, "]"))
+  }
+  if (!is.na(classificacao_tributaria)) {
+    identificacao = c(identificacao, paste0("[cClassTrib ", classificacao_tributaria, "]"))
+  }
+  if (length(identificacao) == 0) {
+    return(NA_character_)
+  }
+  paste(identificacao, collapse = " ")
 }
 
 # As bases de cálculo do item (o item 4.3 da NT 2026.010): a do ICMS, a do IBS e da CBS (a mesma para os dois), a do IS
 # e a do IPI. No item monofásico (4.4), a da monofasia: em dinheiro (ad valorem) ou em quantidade (ad rem); no IS por
 # unidade de medida (4.5), também a quantidade tributável.
 bases_do_item = function(detalhe) {
-  rotulos = character()
-  valores = character()
-  base_do_icms = texto_pelo_caminho(detalhe, "imposto/ICMS/*/vBC")
-  if (!is.na(base_do_icms)) {
-    rotulos = c(rotulos, "ICMS")
-    valores = c(valores, numero_brasileiro(as.numeric(base_do_icms)))
+  base_do_icms = base_em_dinheiro_do_item(detalhe, "ICMS", "imposto/ICMS/*/vBC")
+  base_do_ibs_cbs = base_em_dinheiro_do_item(detalhe, "IBS / CBS", "imposto/IBSCBS/gIBSCBS/vBC")
+  bases_da_monofasia_padrao = bases_da_monofasia(detalhe, "gMonoPadrao", "MONO")
+  bases_da_monofasia_por_retencao = bases_da_monofasia(detalhe, "gMonoReten", "MONO RET.")
+  base_do_is = base_em_dinheiro_do_item(detalhe, "IS", "imposto/IS/vBCIS")
+  quantidade_do_is = quantidade_tributavel_do_is(detalhe)
+  base_do_ipi = base_em_dinheiro_do_item(detalhe, "IPI", "imposto/IPI/IPITrib/vBC")
+  rbind(base_do_icms, base_do_ibs_cbs, bases_da_monofasia_padrao, bases_da_monofasia_por_retencao, base_do_is,
+        quantidade_do_is, base_do_ipi)
+}
+
+nenhuma_base_do_item = function() {
+  data.frame(rotulo = character(), valor = character())
+}
+
+# Uma base de cálculo em dinheiro, com o rótulo do tributo (nenhuma linha quando o XML não a traz).
+base_em_dinheiro_do_item = function(detalhe, rotulo, caminho) {
+  base_de_calculo = texto_pelo_caminho(detalhe, caminho)
+  if (is.na(base_de_calculo)) {
+    return(nenhuma_base_do_item())
   }
-  base_do_ibs_cbs = texto_pelo_caminho(detalhe, "imposto/IBSCBS/gIBSCBS/vBC")
-  if (!is.na(base_do_ibs_cbs)) {
-    rotulos = c(rotulos, "IBS / CBS")
-    valores = c(valores, numero_brasileiro(as.numeric(base_do_ibs_cbs)))
+  data.frame(rotulo = rotulo, valor = numero_brasileiro(as.numeric(base_de_calculo)))
+}
+
+# A quantidade tributável do IS por unidade de medida (o item 4.5 da NT 2026.010), com a unidade.
+quantidade_tributavel_do_is = function(detalhe) {
+  if (is.na(texto_pelo_caminho(detalhe, "imposto/IS/adRemIS"))) {
+    return(nenhuma_base_do_item())
   }
-  for (grupo in c("gMonoPadrao", "gMonoReten")) {
-    rotulo_da_monofasia = if (grupo == "gMonoPadrao") "MONO" else "MONO RET."
-    base_do_ibs = base_da_monofasia(detalhe, "IBS", grupo)
-    base_da_cbs = base_da_monofasia(detalhe, "CBS", grupo)
-    if (!is.na(base_do_ibs) && identical(base_do_ibs, base_da_cbs)) {
-      rotulos = c(rotulos, paste("IBS / CBS", rotulo_da_monofasia))
-      valores = c(valores, base_do_ibs)
-    } else {
-      if (!is.na(base_do_ibs)) {
-        rotulos = c(rotulos, paste("IBS", rotulo_da_monofasia))
-        valores = c(valores, base_do_ibs)
-      }
-      if (!is.na(base_da_cbs)) {
-        rotulos = c(rotulos, paste("CBS", rotulo_da_monofasia))
-        valores = c(valores, base_da_cbs)
-      }
-    }
+  quantidade_tributavel = numero_brasileiro(as.numeric(texto_pelo_caminho(detalhe, "imposto/IS/qTrib")), 2, 4)
+  unidade_do_is = texto_pelo_caminho(detalhe, "imposto/IS/uTrib")
+  if (!is.na(unidade_do_is)) {
+    quantidade_tributavel = paste(quantidade_tributavel, unidade_do_is)
   }
-  base_do_is = texto_pelo_caminho(detalhe, "imposto/IS/vBCIS")
-  if (!is.na(base_do_is)) {
-    rotulos = c(rotulos, "IS")
-    valores = c(valores, numero_brasileiro(as.numeric(base_do_is)))
+  data.frame(rotulo = "IS QTD.", valor = quantidade_tributavel)
+}
+
+# As bases da monofasia de um grupo (gMonoPadrao ou gMonoReten): uma linha só quando a do IBS e a da CBS são iguais.
+bases_da_monofasia = function(detalhe, grupo, rotulo_da_monofasia) {
+  base_do_ibs = base_da_monofasia(detalhe, "IBS", grupo)
+  base_da_cbs = base_da_monofasia(detalhe, "CBS", grupo)
+  if (!is.na(base_do_ibs) && identical(base_do_ibs, base_da_cbs)) {
+    return(data.frame(rotulo = paste("IBS / CBS", rotulo_da_monofasia), valor = base_do_ibs))
   }
-  if (!is.na(texto_pelo_caminho(detalhe, "imposto/IS/adRemIS"))) {
-    unidade_do_is = texto_pelo_caminho(detalhe, "imposto/IS/uTrib")
-    rotulos = c(rotulos, "IS QTD.")
-    valores = c(valores, paste(numero_brasileiro(as.numeric(texto_pelo_caminho(detalhe, "imposto/IS/qTrib")), 2, 4),
-                               if (is.na(unidade_do_is)) "" else unidade_do_is))
+  bases_do_grupo = nenhuma_base_do_item()
+  if (!is.na(base_do_ibs)) {
+    bases_do_grupo = rbind(bases_do_grupo, data.frame(rotulo = paste("IBS", rotulo_da_monofasia), valor = base_do_ibs))
   }
-  base_do_ipi = texto_pelo_caminho(detalhe, "imposto/IPI/IPITrib/vBC")
-  if (!is.na(base_do_ipi)) {
-    rotulos = c(rotulos, "IPI")
-    valores = c(valores, numero_brasileiro(as.numeric(base_do_ipi)))
+  if (!is.na(base_da_cbs)) {
+    bases_do_grupo = rbind(bases_do_grupo, data.frame(rotulo = paste("CBS", rotulo_da_monofasia), valor = base_da_cbs))
   }
-  data.frame(rotulo = rotulos, valor = trimws(valores))
+  bases_do_grupo
 }
 
 # A base da monofasia de um tributo (IBS ou CBS) num grupo (gMonoPadrao ou gMonoReten), já no formato: em dinheiro na
 # modalidade ad valorem, em quantidade na ad rem.
 base_da_monofasia = function(detalhe, tributo, grupo) {
-  sufixo = if (grupo == "gMonoReten") "Reten" else ""
-  em_dinheiro = texto_pelo_caminho(detalhe, paste0("imposto/IBSCBS/gIBSCBSMono/g", tributo, "MonoAdValorem/", grupo, "/vBCMono",
-                                                   sufixo))
+  if (grupo == "gMonoReten") {
+    sufixo_do_campo = "Reten"
+  } else {
+    sufixo_do_campo = ""
+  }
+  em_dinheiro = texto_pelo_caminho(detalhe, paste0("imposto/IBSCBS/gIBSCBSMono/g", tributo, "MonoAdValorem/", grupo,
+                                                   "/vBCMono", sufixo_do_campo))
   if (!is.na(em_dinheiro)) {
     return(numero_brasileiro(as.numeric(em_dinheiro)))
   }
-  em_quantidade = texto_pelo_caminho(detalhe, paste0("imposto/IBSCBS/gIBSCBSMono/g", tributo, "MonoAdRem/", grupo, "/qBCMono",
-                                                     sufixo))
+  em_quantidade = texto_pelo_caminho(detalhe, paste0("imposto/IBSCBS/gIBSCBSMono/g", tributo, "MonoAdRem/", grupo,
+                                                     "/qBCMono", sufixo_do_campo))
   if (!is.na(em_quantidade)) {
     return(numero_brasileiro(as.numeric(em_quantidade), 2, 4))
   }
@@ -367,103 +430,126 @@ base_da_monofasia = function(detalhe, tributo, grupo) {
 }
 
 # As alíquotas e os valores dos tributos do item, na ordem do modelo vertical da NT 2026.010, que as põe duas a duas
-# (ICMS e CBS, IBS UF e IPI, IBS município e IS). A alíquota do IBS e da CBS é a efetiva quando há redução (o gRed); a
-# do monofásico ad rem e a específica do IS são por unidade, sem o "%".
+# (ICMS e CBS, IBS UF e IPI, IBS município e IS); depois, os da monofasia e a alíquota específica do IS.
 tributos_do_item = function(detalhe) {
-  rotulos = character()
-  aliquotas = character()
-  valores = character()
+  rbind(tributo_do_icms(detalhe),
+        tributo_do_ibs_cbs(detalhe, "CBS", "gCBS", "pCBS", "vCBS"),
+        tributo_do_ibs_cbs(detalhe, "IBS UF", "gIBSUF", "pIBSUF", "vIBSUF"),
+        tributo_do_ipi(detalhe),
+        tributo_do_ibs_cbs(detalhe, "IBS MUN", "gIBSMun", "pIBSMun", "vIBSMun"),
+        tributo_do_is(detalhe),
+        tributos_da_monofasia(detalhe),
+        aliquota_especifica_do_is(detalhe))
+}
+
+nenhum_tributo_do_item = function() {
+  data.frame(rotulo = character(), aliquota = character(), valor = character(), linha_inteira = logical())
+}
+
+tributo_do_icms = function(detalhe) {
   aliquota_do_icms = texto_pelo_caminho(detalhe, "imposto/ICMS/*/pICMS")
   valor_do_icms = texto_pelo_caminho(detalhe, "imposto/ICMS/*/vICMS")
-  if (!is.na(aliquota_do_icms) || !is.na(valor_do_icms)) {
-    rotulos = c(rotulos, "ICMS")
-    aliquotas = c(aliquotas, texto_do_percentual(aliquota_do_icms))
-    valores = c(valores, numero_brasileiro(as.numeric(valor_do_icms)))
+  if (is.na(aliquota_do_icms) && is.na(valor_do_icms)) {
+    return(nenhum_tributo_do_item())
   }
-  geral = list(CBS = "gCBS", "IBS UF" = "gIBSUF", "IBS MUN" = "gIBSMun")
-  campos_da_aliquota = c(CBS = "pCBS", "IBS UF" = "pIBSUF", "IBS MUN" = "pIBSMun")
-  campos_do_valor = c(CBS = "vCBS", "IBS UF" = "vIBSUF", "IBS MUN" = "vIBSMun")
-  for (rotulo in c("CBS", "IBS UF", "IPI", "IBS MUN", "IS")) {
-    if (rotulo == "IPI") {
-      aliquota_do_ipi = texto_pelo_caminho(detalhe, "imposto/IPI/IPITrib/pIPI")
-      valor_por_unidade = texto_pelo_caminho(detalhe, "imposto/IPI/IPITrib/vUnid")
-      valor_do_ipi = texto_pelo_caminho(detalhe, "imposto/IPI/IPITrib/vIPI")
-      if (!is.na(valor_do_ipi)) {
-        rotulos = c(rotulos, "IPI")
-        aliquotas = c(aliquotas, if (!is.na(aliquota_do_ipi)) texto_do_percentual(aliquota_do_ipi) else
-          numero_brasileiro(as.numeric(valor_por_unidade), 2, 4))
-        valores = c(valores, numero_brasileiro(as.numeric(valor_do_ipi)))
-      }
-    } else if (rotulo == "IS") {
-      valor_do_is = texto_pelo_caminho(detalhe, "imposto/IS/vIS")
-      if (!is.na(valor_do_is)) {
-        rotulos = c(rotulos, "IS")
-        aliquotas = c(aliquotas, texto_do_percentual(texto_pelo_caminho(detalhe, "imposto/IS/pIS")))
-        valores = c(valores, numero_brasileiro(as.numeric(valor_do_is)))
-      }
-    } else {
-      caminho_do_grupo = paste0("imposto/IBSCBS/gIBSCBS/", geral[[rotulo]], "/")
-      valor = texto_pelo_caminho(detalhe, paste0(caminho_do_grupo, campos_do_valor[[rotulo]]))
-      if (!is.na(valor)) {
-        aliquota = texto_pelo_caminho(detalhe, paste0(caminho_do_grupo, "gRed/pAliqEfet"))
-        if (is.na(aliquota)) {
-          aliquota = texto_pelo_caminho(detalhe, paste0(caminho_do_grupo, campos_da_aliquota[[rotulo]]))
-        }
-        rotulos = c(rotulos, rotulo)
-        aliquotas = c(aliquotas, texto_do_percentual(aliquota))
-        valores = c(valores, numero_brasileiro(as.numeric(valor)))
-      }
-    }
+  data.frame(rotulo = "ICMS", aliquota = texto_do_percentual(aliquota_do_icms),
+             valor = numero_brasileiro(as.numeric(valor_do_icms)), linha_inteira = FALSE)
+}
+
+# A CBS, o IBS da UF ou o do município: a alíquota é a efetiva quando há redução (o gRed).
+tributo_do_ibs_cbs = function(detalhe, rotulo, grupo, campo_da_aliquota, campo_do_valor) {
+  caminho_do_grupo = paste0("imposto/IBSCBS/gIBSCBS/", grupo, "/")
+  valor_do_tributo = texto_pelo_caminho(detalhe, paste0(caminho_do_grupo, campo_do_valor))
+  if (is.na(valor_do_tributo)) {
+    return(nenhum_tributo_do_item())
   }
-  monofasia = tributos_da_monofasia(detalhe)
-  rotulos = c(rotulos, monofasia$rotulo)
-  aliquotas = c(aliquotas, monofasia$aliquota)
-  valores = c(valores, monofasia$valor)
-  # A alíquota específica do IS por unidade de medida (o item 4.5): à parte da percentual, com a unidade tributável.
+  aliquota_do_tributo = texto_pelo_caminho(detalhe, paste0(caminho_do_grupo, "gRed/pAliqEfet"))
+  if (is.na(aliquota_do_tributo)) {
+    aliquota_do_tributo = texto_pelo_caminho(detalhe, paste0(caminho_do_grupo, campo_da_aliquota))
+  }
+  data.frame(rotulo = rotulo, aliquota = texto_do_percentual(aliquota_do_tributo),
+             valor = numero_brasileiro(as.numeric(valor_do_tributo)), linha_inteira = FALSE)
+}
+
+# O IPI: a alíquota em percentual ou, na tributação por unidade, o valor por unidade, sem o "%".
+tributo_do_ipi = function(detalhe) {
+  valor_do_ipi = texto_pelo_caminho(detalhe, "imposto/IPI/IPITrib/vIPI")
+  if (is.na(valor_do_ipi)) {
+    return(nenhum_tributo_do_item())
+  }
+  aliquota_do_ipi = texto_pelo_caminho(detalhe, "imposto/IPI/IPITrib/pIPI")
+  if (is.na(aliquota_do_ipi)) {
+    aliquota_impressa = numero_brasileiro(as.numeric(texto_pelo_caminho(detalhe, "imposto/IPI/IPITrib/vUnid")), 2, 4)
+  } else {
+    aliquota_impressa = texto_do_percentual(aliquota_do_ipi)
+  }
+  data.frame(rotulo = "IPI", aliquota = aliquota_impressa, valor = numero_brasileiro(as.numeric(valor_do_ipi)),
+             linha_inteira = FALSE)
+}
+
+tributo_do_is = function(detalhe) {
+  valor_do_is = texto_pelo_caminho(detalhe, "imposto/IS/vIS")
+  if (is.na(valor_do_is)) {
+    return(nenhum_tributo_do_item())
+  }
+  data.frame(rotulo = "IS", aliquota = texto_do_percentual(texto_pelo_caminho(detalhe, "imposto/IS/pIS")),
+             valor = numero_brasileiro(as.numeric(valor_do_is)), linha_inteira = FALSE)
+}
+
+# A alíquota específica do IS por unidade de medida (o item 4.5): à parte da percentual, com a unidade tributável.
+aliquota_especifica_do_is = function(detalhe) {
   especifica_do_is = texto_pelo_caminho(detalhe, "imposto/IS/adRemIS")
-  if (!is.na(especifica_do_is)) {
-    unidade_do_is = texto_pelo_caminho(detalhe, "imposto/IS/uTrib")
-    rotulos = c(rotulos, "IS ESP.")
-    aliquotas = c(aliquotas, paste0(numero_brasileiro(as.numeric(especifica_do_is), 2, 4),
-                                    if (is.na(unidade_do_is)) "" else paste0("/", unidade_do_is)))
-    valores = c(valores, "")
+  if (is.na(especifica_do_is)) {
+    return(nenhum_tributo_do_item())
   }
-  data.frame(rotulo = rotulos, aliquota = aliquotas, valor = valores)
+  aliquota_impressa = numero_brasileiro(as.numeric(especifica_do_is), 2, 4)
+  unidade_do_is = texto_pelo_caminho(detalhe, "imposto/IS/uTrib")
+  if (!is.na(unidade_do_is)) {
+    aliquota_impressa = paste0(aliquota_impressa, "/", unidade_do_is)
+  }
+  data.frame(rotulo = "IS ESP.", aliquota = aliquota_impressa, valor = "", linha_inteira = FALSE)
 }
 
 # Os tributos do item monofásico (o grupo gIBSCBSMono, item 4.4 da NT 2026.010), da tributação padrão e da sujeita a
 # retenção: na ad valorem, o IBS da UF e o do município e a CBS, com a alíquota em "%"; na ad rem, o IBS e a CBS, com a
 # alíquota por unidade de medida.
 tributos_da_monofasia = function(detalhe) {
-  rotulos = character()
-  aliquotas = character()
-  valores = character()
-  monofasia = "imposto/IBSCBS/gIBSCBSMono/"
-  # Coluna: o rótulo, o caminho da alíquota, o caminho do valor e se a alíquota é por unidade.
-  campos = utils::read.table(header = TRUE, sep = ";", strip.white = TRUE, stringsAsFactors = FALSE, text = "
-rotulo           ; aliquota                                       ; valor                                          ; por_unidade
-CBS MONO         ; gCBSMonoAdValorem/gMonoPadrao/pAliqMonoCBS     ; gCBSMonoAdValorem/gMonoPadrao/vCBSMono         ; FALSE
-CBS MONO         ; gCBSMonoAdRem/gMonoPadrao/adRemCBS             ; gCBSMonoAdRem/gMonoPadrao/vCBSMono             ; TRUE
-IBS UF MONO      ; gIBSMonoAdValorem/gMonoPadrao/pAliqMonoUF      ; gIBSMonoAdValorem/gMonoPadrao/vIBSMonoUF       ; FALSE
-IBS MONO         ; gIBSMonoAdRem/gMonoPadrao/adRemIBS             ; gIBSMonoAdRem/gMonoPadrao/vIBSMono             ; TRUE
-IBS MUN MONO     ; gIBSMonoAdValorem/gMonoPadrao/pAliqMonoMun     ; gIBSMonoAdValorem/gMonoPadrao/vIBSMonoMun      ; FALSE
-CBS MONO RET.    ; gCBSMonoAdValorem/gMonoReten/pAliqMonoReten    ; gCBSMonoAdValorem/gMonoReten/vCBSMonoReten     ; FALSE
-CBS MONO RET.    ; gCBSMonoAdRem/gMonoReten/adRemCBSReten         ; gCBSMonoAdRem/gMonoReten/vCBSMonoReten         ; TRUE
-IBS MONO RET.    ; gIBSMonoAdValorem/gMonoReten/pAliqMonoReten    ; gIBSMonoAdValorem/gMonoReten/vIBSMonoReten     ; FALSE
-IBS MONO RET.    ; gIBSMonoAdRem/gMonoReten/adRemIBSReten         ; gIBSMonoAdRem/gMonoReten/vIBSMonoReten         ; TRUE
-")
-  for (posicao in seq_len(nrow(campos))) {
-    valor = texto_pelo_caminho(detalhe, paste0(monofasia, campos$valor[posicao]))
-    if (is.na(valor)) {
-      next
-    }
-    aliquota = texto_pelo_caminho(detalhe, paste0(monofasia, campos$aliquota[posicao]))
-    rotulos = c(rotulos, campos$rotulo[posicao])
-    aliquotas = c(aliquotas, if (campos$por_unidade[posicao]) numero_brasileiro(as.numeric(aliquota), 2, 4) else
-      texto_do_percentual(aliquota))
-    valores = c(valores, numero_brasileiro(as.numeric(valor)))
+  rbind(
+    tributo_da_monofasia(detalhe, "CBS MONO", "gCBSMonoAdValorem/gMonoPadrao/pAliqMonoCBS",
+                         "gCBSMonoAdValorem/gMonoPadrao/vCBSMono", FALSE),
+    tributo_da_monofasia(detalhe, "CBS MONO", "gCBSMonoAdRem/gMonoPadrao/adRemCBS", "gCBSMonoAdRem/gMonoPadrao/vCBSMono",
+                         TRUE),
+    tributo_da_monofasia(detalhe, "IBS UF MONO", "gIBSMonoAdValorem/gMonoPadrao/pAliqMonoUF",
+                         "gIBSMonoAdValorem/gMonoPadrao/vIBSMonoUF", FALSE),
+    tributo_da_monofasia(detalhe, "IBS MONO", "gIBSMonoAdRem/gMonoPadrao/adRemIBS", "gIBSMonoAdRem/gMonoPadrao/vIBSMono",
+                         TRUE),
+    tributo_da_monofasia(detalhe, "IBS MUN MONO", "gIBSMonoAdValorem/gMonoPadrao/pAliqMonoMun",
+                         "gIBSMonoAdValorem/gMonoPadrao/vIBSMonoMun", FALSE),
+    tributo_da_monofasia(detalhe, "CBS MONO RET.", "gCBSMonoAdValorem/gMonoReten/pAliqMonoReten",
+                         "gCBSMonoAdValorem/gMonoReten/vCBSMonoReten", FALSE),
+    tributo_da_monofasia(detalhe, "CBS MONO RET.", "gCBSMonoAdRem/gMonoReten/adRemCBSReten",
+                         "gCBSMonoAdRem/gMonoReten/vCBSMonoReten", TRUE),
+    tributo_da_monofasia(detalhe, "IBS MONO RET.", "gIBSMonoAdValorem/gMonoReten/pAliqMonoReten",
+                         "gIBSMonoAdValorem/gMonoReten/vIBSMonoReten", FALSE),
+    tributo_da_monofasia(detalhe, "IBS MONO RET.", "gIBSMonoAdRem/gMonoReten/adRemIBSReten",
+                         "gIBSMonoAdRem/gMonoReten/vIBSMonoReten", TRUE)
+  )
+}
+
+# Um tributo da monofasia, pelos caminhos dentro do gIBSCBSMono (nenhuma linha quando o XML não traz o valor).
+tributo_da_monofasia = function(detalhe, rotulo, caminho_da_aliquota, caminho_do_valor, aliquota_por_unidade) {
+  valor_da_monofasia = texto_pelo_caminho(detalhe, paste0("imposto/IBSCBS/gIBSCBSMono/", caminho_do_valor))
+  if (is.na(valor_da_monofasia)) {
+    return(nenhum_tributo_do_item())
   }
-  data.frame(rotulo = rotulos, aliquota = aliquotas, valor = valores)
+  aliquota_da_monofasia = texto_pelo_caminho(detalhe, paste0("imposto/IBSCBS/gIBSCBSMono/", caminho_da_aliquota))
+  if (aliquota_por_unidade) {
+    aliquota_impressa = numero_brasileiro(as.numeric(aliquota_da_monofasia), 2, 4)
+  } else {
+    aliquota_impressa = texto_do_percentual(aliquota_da_monofasia)
+  }
+  data.frame(rotulo = rotulo, aliquota = aliquota_impressa, valor = numero_brasileiro(as.numeric(valor_da_monofasia)),
+             linha_inteira = TRUE)
 }
 
 # A alíquota em percentual, com até 4 casas e o "%" (vazia quando o XML não a traz).
@@ -556,9 +642,9 @@ dados_da_nfe_em_contingencia = function(nota) {
 
 # Se algum dos valores existe e não é zero: os campos condicionais da NT 2026.010 (item 4.6) só aparecem assim (o vFCP
 # e o vFCPST são obrigatórios no total, e vêm zerados na nota que não os tem).
-algum_valor_diferente_de_zero = function(valores) {
-  numeros = suppressWarnings(as.numeric(valores))
-  any(!is.na(numeros) & numeros != 0)
+algum_valor_diferente_de_zero = function(valores_do_xml) {
+  valores_em_numero = suppressWarnings(as.numeric(valores_do_xml))
+  any(!is.na(valores_em_numero) & valores_em_numero != 0)
 }
 
 # Onde começa cada quadro da primeira folha, de cima para baixo, na ordem do modelo vertical da NT 2026.010: o
@@ -602,7 +688,10 @@ geometria_da_primeira_folha = function(nota) {
 
 # A largura do campo das informações complementares: com o QR Code, os dados adicionais dividem a largura em três.
 largura_das_informacoes_complementares = function(nota) {
-  if (is.na(nota$qrcode)) 12.95 else 9.65
+  if (is.na(nota$qrcode)) {
+    return(12.95)
+  }
+  9.65
 }
 
 # As linhas do quadro dos produtos: cada item ocupa as linhas da coluna que mais precisa (a descrição quebrada, as
@@ -610,77 +699,90 @@ largura_das_informacoes_complementares = function(nota) {
 # As informações complementares que não cabem no campo delas vêm depois, numa folha adicional.
 linhas_dos_produtos_do_danfe = function(itens) {
   largura_da_descricao = COLUNAS_DOS_PRODUTOS_DO_DANFE$largura[COLUNAS_DOS_PRODUTOS_DO_DANFE$coluna == "descricao"] - 0.1
-  linhas = list()
-  for (posicao in seq_along(itens)) {
-    item = itens[[posicao]]
-    textos = c(quebrar_texto(item$descricao, largura_da_descricao, TAMANHO_DOS_PRODUTOS),
-               quebrar_texto(item$adicionais, largura_da_descricao, TAMANHO_DOS_PRODUTOS),
-               quebrar_texto(item$identificacao, largura_da_descricao, TAMANHO_DOS_PRODUTOS))
-    quantas = max(1, length(textos), nrow(item$cst_cfop), length(item$quantidade), nrow(item$bases),
-                  ceiling(nrow(item$tributos) / 2))
-    textos = c(textos, rep("", quantas - length(textos)))
-    linhas[[length(linhas) + 1]] = data.frame(item = posicao, linha = seq_len(quantas), primeira = seq_len(quantas) == 1,
-                                              texto = textos)
+  linhas_de_cada_item = list()
+  for (numero_do_item in seq_along(itens)) {
+    item = itens[[numero_do_item]]
+    textos_da_descricao = c(quebrar_texto(item$descricao, largura_da_descricao, TAMANHO_DOS_PRODUTOS),
+                            quebrar_texto(item$adicionais, largura_da_descricao, TAMANHO_DOS_PRODUTOS),
+                            quebrar_texto(item$identificacao, largura_da_descricao, TAMANHO_DOS_PRODUTOS))
+    linhas_dos_tributos = 0
+    if (nrow(item$posicoes_dos_tributos) > 0) {
+      linhas_dos_tributos = max(item$posicoes_dos_tributos$linha)
+    }
+    linhas_do_item = max(1, length(textos_da_descricao), nrow(item$cst_cfop), length(item$quantidade), nrow(item$bases),
+                         linhas_dos_tributos)
+    textos_da_descricao = c(textos_da_descricao, rep("", linhas_do_item - length(textos_da_descricao)))
+    linhas_de_cada_item[[numero_do_item]] = data.frame(item = numero_do_item, linha = seq_len(linhas_do_item),
+                                                       primeira = seq_len(linhas_do_item) == 1, texto = textos_da_descricao)
   }
-  if (length(linhas) == 0) {
+  if (length(linhas_de_cada_item) == 0) {
     return(data.frame(item = integer(), linha = integer(), primeira = logical(), texto = character()))
   }
-  do.call(rbind, linhas)
+  do.call(rbind, linhas_de_cada_item)
 }
 
-# Divide as linhas dos produtos em folhas (sem partir um item entre duas, quando ele cabe numa folha) e põe as
-# informações complementares que sobram na última. Cada folha diz as linhas dos produtos e as das informações.
+# Divide as linhas dos produtos em folhas, sem partir um item entre duas (só o que não cabe nem numa folha inteira das
+# outras é partido), e põe as informações complementares que sobram na última. Cada folha diz as linhas dos produtos e
+# as das informações.
 paginar_o_danfe = function(nota) {
   geometria = geometria_da_primeira_folha(nota)
-  linhas = linhas_dos_produtos_do_danfe(nota$itens_do_quadro)
+  linhas_dos_produtos = linhas_dos_produtos_do_danfe(nota$itens_do_quadro)
   cabe_na_primeira = max(0, floor((geometria$altura_dos_produtos - 0.45) / ALTURA_DA_LINHA_DOS_PRODUTOS))
   cabe_nas_outras = floor((ALTURA_DO_A4 - 0.3 - TOPO_DOS_PRODUTOS_NAS_OUTRAS_FOLHAS - 0.45) / ALTURA_DA_LINHA_DOS_PRODUTOS)
-  informacoes = texto_das_informacoes_complementares(nota)
-  linhas_das_informacoes = quebrar_texto(informacoes, largura_das_informacoes_complementares(nota) - 0.15,
-                                         TAMANHO_DOS_PRODUTOS)
+  linhas_das_informacoes = quebrar_texto(texto_das_informacoes_complementares(nota),
+                                         largura_das_informacoes_complementares(nota) - 0.15, TAMANHO_DOS_PRODUTOS)
   cabe_nas_informacoes = floor((ALTURA_DOS_DADOS_ADICIONAIS - 0.3) / ALTURA_DA_LINHA_DOS_PRODUTOS)
   sobra_das_informacoes = character()
   if (length(linhas_das_informacoes) > cabe_nas_informacoes) {
     sobra_das_informacoes = linhas_das_informacoes[-seq_len(cabe_nas_informacoes - 1)]
     linhas_das_informacoes = c(linhas_das_informacoes[seq_len(cabe_nas_informacoes - 1)], "(CONTINUA NA FOLHA SEGUINTE)")
   }
-  paginas = list()
-  inicio = 1
-  capacidade = cabe_na_primeira
-  while (inicio <= nrow(linhas) || length(paginas) == 0) {
-    fim = min(nrow(linhas), inicio + capacidade - 1)
-    # O item que não cabe inteiro vai para a folha seguinte, se começar no meio dela.
-    if (fim >= inicio && fim < nrow(linhas) && !linhas$primeira[fim + 1]) {
-      comeco_do_item = max(which(linhas$primeira[inicio:fim])) + inicio - 1
-      if (comeco_do_item > inicio) {
-        fim = comeco_do_item - 1
+  folhas = list()
+  primeira_linha_da_folha = 1
+  linhas_que_cabem_na_folha = cabe_na_primeira
+  while (primeira_linha_da_folha <= nrow(linhas_dos_produtos) || length(folhas) == 0) {
+    ultima_linha_da_folha = min(nrow(linhas_dos_produtos), primeira_linha_da_folha + linhas_que_cabem_na_folha - 1)
+    item_continua_na_folha_seguinte = ultima_linha_da_folha < nrow(linhas_dos_produtos) &&
+      !linhas_dos_produtos$primeira[ultima_linha_da_folha + 1]
+    if (ultima_linha_da_folha >= primeira_linha_da_folha && item_continua_na_folha_seguinte) {
+      comeco_do_item = max(which(linhas_dos_produtos$primeira[primeira_linha_da_folha:ultima_linha_da_folha])) +
+        primeira_linha_da_folha - 1
+      linhas_do_item = sum(linhas_dos_produtos$item == linhas_dos_produtos$item[comeco_do_item])
+      if (comeco_do_item > primeira_linha_da_folha) {
+        # O item que começa no meio da folha e não cabe inteiro vai para a seguinte.
+        ultima_linha_da_folha = comeco_do_item - 1
+      } else if (linhas_que_cabem_na_folha < cabe_nas_outras && linhas_do_item <= cabe_nas_outras) {
+        # Na primeira folha, a que tem menos espaço, o item que começa no topo e não cabe nela vai inteiro para a
+        # seguinte, quando cabe numa folha das outras.
+        ultima_linha_da_folha = primeira_linha_da_folha - 1
       }
     }
-    paginas[[length(paginas) + 1]] = list(linhas = linhas[seq_len(max(0, fim - inicio + 1)) + inicio - 1, , drop = FALSE],
-                                          informacoes = character(), continuacao = character())
-    inicio = max(inicio, fim + 1)
-    capacidade = cabe_nas_outras
-    if (nrow(linhas) == 0) {
+    linhas_da_folha = linhas_dos_produtos[seq_len(max(0, ultima_linha_da_folha - primeira_linha_da_folha + 1)) +
+                                            primeira_linha_da_folha - 1, , drop = FALSE]
+    folhas[[length(folhas) + 1]] = list(linhas = linhas_da_folha, informacoes = character(), continuacao = character())
+    primeira_linha_da_folha = max(primeira_linha_da_folha, ultima_linha_da_folha + 1)
+    linhas_que_cabem_na_folha = cabe_nas_outras
+    if (nrow(linhas_dos_produtos) == 0) {
       break
     }
   }
-  paginas[[1]]$informacoes = linhas_das_informacoes
+  folhas[[1]]$informacoes = linhas_das_informacoes
   # A continuação vai no fim da última folha dos itens (a primeira tem o campo próprio) e, o que não couber, em folhas
   # só dela; cada uma perde duas linhas para o título.
-  if (length(sobra_das_informacoes) > 0 && length(paginas) > 1) {
-    livres = cabe_nas_outras - nrow(paginas[[length(paginas)]]$linhas) - 2
-    if (livres > 0) {
-      paginas[[length(paginas)]]$continuacao = utils::head(sobra_das_informacoes, livres)
-      sobra_das_informacoes = sobra_das_informacoes[-seq_len(min(livres, length(sobra_das_informacoes)))]
+  if (length(sobra_das_informacoes) > 0 && length(folhas) > 1) {
+    linhas_livres = cabe_nas_outras - nrow(folhas[[length(folhas)]]$linhas) - 2
+    if (linhas_livres > 0) {
+      folhas[[length(folhas)]]$continuacao = utils::head(sobra_das_informacoes, linhas_livres)
+      sobra_das_informacoes = sobra_das_informacoes[-seq_len(min(linhas_livres, length(sobra_das_informacoes)))]
     }
   }
   while (length(sobra_das_informacoes) > 0) {
-    cabe = cabe_nas_outras - 2
-    paginas[[length(paginas) + 1]] = list(linhas = linhas[0, , drop = FALSE], informacoes = character(),
-                                          continuacao = utils::head(sobra_das_informacoes, cabe))
-    sobra_das_informacoes = sobra_das_informacoes[-seq_len(min(cabe, length(sobra_das_informacoes)))]
+    linhas_da_continuacao = cabe_nas_outras - 2
+    folhas[[length(folhas) + 1]] = list(linhas = linhas_dos_produtos[0, , drop = FALSE], informacoes = character(),
+                                        continuacao = utils::head(sobra_das_informacoes, linhas_da_continuacao))
+    sobra_das_informacoes = sobra_das_informacoes[-seq_len(min(linhas_da_continuacao, length(sobra_das_informacoes)))]
   }
-  paginas
+  folhas
 }
 
 # O conteúdo do campo das informações complementares: as de interesse do Fisco e as do contribuinte.
@@ -803,8 +905,10 @@ desenhar_cabecalho_do_danfe = function(nota, numero, total) {
                  conteudo = nota$emitente_iest, tamanho_do_conteudo = 9)
   desenhar_caixa(13.97, 7.31, 6.86, 0.85, titulo = "CNPJ / CPF", conteudo = documento_formatado(nota$emitente_documento),
                  tamanho_do_conteudo = 9)
-  crt = nota$emitente_crt
-  texto_do_crt = if (!is.na(crt) && crt %in% names(TEXTOS_DO_CRT)) TEXTOS_DO_CRT[[crt]] else crt
+  texto_do_crt = nota$emitente_crt
+  if (!is.na(nota$emitente_crt) && nota$emitente_crt %in% names(TEXTOS_DO_CRT)) {
+    texto_do_crt = TEXTOS_DO_CRT[[nota$emitente_crt]]
+  }
   desenhar_caixa(0.25, 8.16, 12.54, 0.85, titulo = "C\u00d3DIGO DO REGIME TRIBUT\u00c1RIO", conteudo = texto_do_crt,
                  tamanho_do_conteudo = 9)
   desenhar_caixa(12.79, 8.16, 8.03, 0.85, titulo = "TIPO DE REGIME DE APURA\u00c7\u00c3O DO IBS E DA CBS")
@@ -817,6 +921,9 @@ desenhar_destinatario_do_danfe = function(nota, topo) {
   linha_3 = linha_2 + ALTURA_DA_LINHA_DE_CAMPOS
   endereco = paste0(nota$destinatario_logradouro, ifelse(is.na(nota$destinatario_numero), "", paste0(", ", nota$destinatario_numero)),
                     ifelse(is.na(nota$destinatario_complemento), "", paste0(" - ", nota$destinatario_complemento)))
+  if (is.na(nota$destinatario_logradouro)) {
+    endereco = NA
+  }
   desenhar_caixa(0.25, linha_1, 12.32, 0.85, titulo = "NOME / RAZ\u00c3O SOCIAL", conteudo = nota$destinatario_nome,
                  tamanho_do_conteudo = 9)
   desenhar_caixa(12.57, linha_1, 5.33, 0.85, titulo = "CNPJ / CPF", conteudo = documento_formatado(nota$destinatario_documento),
@@ -824,7 +931,7 @@ desenhar_destinatario_do_danfe = function(nota, topo) {
   desenhar_caixa(17.90, linha_1, 2.92, 0.85, titulo = "DATA DA EMISS\u00c3O", conteudo = data_do_xml(nota$emissao),
                  tamanho_do_conteudo = 9)
   desenhar_caixa(0.25, linha_2, 10.16, 0.85, titulo = "ENDERE\u00c7O",
-                 conteudo = if (is.na(nota$destinatario_logradouro)) NA else endereco, tamanho_do_conteudo = 9)
+                 conteudo = endereco, tamanho_do_conteudo = 9)
   desenhar_caixa(10.41, linha_2, 4.83, 0.85, titulo = "BAIRRO / DISTRITO", conteudo = nota$destinatario_bairro,
                  tamanho_do_conteudo = 9)
   desenhar_caixa(15.24, linha_2, 2.67, 0.85, titulo = "CEP", conteudo = cep_formatado(nota$destinatario_cep), tamanho_do_conteudo = 9)
@@ -843,11 +950,16 @@ desenhar_destinatario_do_danfe = function(nota, topo) {
 # Uma linha de campos de valor, de larguras iguais, ocupando a largura do quadro (20,57 cm): cada campo com o título e
 # o valor em dinheiro à direita (ou já formatado, quando vem com o formato).
 desenhar_linha_de_valores = function(y, titulos, valores, ja_formatados = FALSE, negrito = FALSE) {
-  largura = 20.57 / length(titulos)
+  largura_do_campo = 20.57 / length(titulos)
   for (posicao in seq_along(titulos)) {
-    conteudo = if (ja_formatados) valores[posicao] else numero_brasileiro(as.numeric(valores[posicao]))
-    desenhar_caixa(0.25 + (posicao - 1) * largura, y, largura, ALTURA_DA_LINHA_DE_CAMPOS, titulo = titulos[posicao],
-                   conteudo = conteudo, tamanho_do_conteudo = 9, alinhamento = "right", negrito = negrito)
+    if (ja_formatados) {
+      valor_impresso = valores[posicao]
+    } else {
+      valor_impresso = numero_brasileiro(as.numeric(valores[posicao]))
+    }
+    desenhar_caixa(0.25 + (posicao - 1) * largura_do_campo, y, largura_do_campo, ALTURA_DA_LINHA_DE_CAMPOS,
+                   titulo = titulos[posicao], conteudo = valor_impresso, tamanho_do_conteudo = 9, alinhamento = "right",
+                   negrito = negrito)
   }
 }
 
@@ -859,48 +971,52 @@ desenhar_totais_e_transporte_do_danfe = function(nota, geometria) {
     desenhar_caixa(0.25, geometria$topo_da_fatura + ESPACO_DO_TITULO_DO_QUADRO, 20.57, ALTURA_DA_LINHA_DE_CAMPOS,
                    conteudo = nota$quadro_da_fatura$linhas, tamanho_do_conteudo = 9)
   }
-  topo = geometria$topo_dos_totais
-  desenhar_texto("TOTAL DOS PRODUTOS E TOTAL DA NOTA", 0.25, topo + 0.04, tamanho = 6, negrito = TRUE)
-  linha = topo + ESPACO_DO_TITULO_DO_QUADRO
-  desenhar_linha_de_valores(linha, c("VALOR TOTAL DOS PRODUTOS", "VALOR DO FRETE", "VALOR DO SEGURO", "DESCONTO",
-                                     "OUTRAS DESPESAS ACESS\u00d3RIAS"),
+  topo_dos_totais = geometria$topo_dos_totais
+  desenhar_texto("TOTAL DOS PRODUTOS E TOTAL DA NOTA", 0.25, topo_dos_totais + 0.04, tamanho = 6, negrito = TRUE)
+  linha_dos_totais = topo_dos_totais + ESPACO_DO_TITULO_DO_QUADRO
+  desenhar_linha_de_valores(linha_dos_totais, c("VALOR TOTAL DOS PRODUTOS", "VALOR DO FRETE", "VALOR DO SEGURO", "DESCONTO",
+                                                "OUTRAS DESPESAS ACESS\u00d3RIAS"),
                             c(nota$valor_produtos, nota$valor_frete, nota$valor_seguro, nota$valor_desconto, nota$valor_outros))
   # O total da nota é o vNFTot (com o IBS, a CBS e o IS) quando a nota o traz (o item 4.11 da NT 2026.010).
-  total_da_nota = if (is.na(nota$valor_nota_com_tributos)) nota$valor_nota else nota$valor_nota_com_tributos
-  desenhar_linha_de_valores(linha + ALTURA_DA_LINHA_DE_CAMPOS, "VALOR TOTAL DA NOTA", total_da_nota, negrito = TRUE)
+  total_da_nota = nota$valor_nota_com_tributos
+  if (is.na(total_da_nota)) {
+    total_da_nota = nota$valor_nota
+  }
+  desenhar_linha_de_valores(linha_dos_totais + ALTURA_DA_LINHA_DE_CAMPOS, "VALOR TOTAL DA NOTA", total_da_nota,
+                            negrito = TRUE)
 
-  topo = geometria$topo_do_icms
-  desenhar_texto("TOTAL DO ICMS / IPI", 0.25, topo + 0.04, tamanho = 6, negrito = TRUE)
-  linha = topo + ESPACO_DO_TITULO_DO_QUADRO
-  desenhar_linha_de_valores(linha, c("BASE DE C\u00c1LCULO DO ICMS", "VALOR DO ICMS", "BASE DE C\u00c1LCULO DO ICMS ST",
-                                     "VALOR DO ICMS ST", "VALOR DO IPI"),
+  topo_do_icms = geometria$topo_do_icms
+  desenhar_texto("TOTAL DO ICMS / IPI", 0.25, topo_do_icms + 0.04, tamanho = 6, negrito = TRUE)
+  linha_do_icms = topo_do_icms + ESPACO_DO_TITULO_DO_QUADRO
+  desenhar_linha_de_valores(linha_do_icms, c("BASE DE C\u00c1LCULO DO ICMS", "VALOR DO ICMS", "BASE DE C\u00c1LCULO DO ICMS ST",
+                                             "VALOR DO ICMS ST", "VALOR DO IPI"),
                             c(nota$base_icms, nota$valor_icms, nota$base_st, nota$valor_st, nota$valor_ipi))
   if (geometria$tem_fcp) {
-    linha = linha + ALTURA_DA_LINHA_DE_CAMPOS
-    desenhar_linha_de_valores(linha, c("VALOR DO FCP", "VALOR DO FCP RETIDO POR ST", "VALOR DO DIFAL NA UF DE DESTINO",
-                                       "VALOR DO FCP NA UF DE DESTINO"),
+    linha_do_icms = linha_do_icms + ALTURA_DA_LINHA_DE_CAMPOS
+    desenhar_linha_de_valores(linha_do_icms, c("VALOR DO FCP", "VALOR DO FCP RETIDO POR ST", "VALOR DO DIFAL NA UF DE DESTINO",
+                                               "VALOR DO FCP NA UF DE DESTINO"),
                               c(nota$valor_fcp, nota$valor_fcp_st, nota$valor_difal, nota$valor_fcp_uf_destino))
   }
   if (geometria$tem_icms_monofasico) {
-    linha = linha + ALTURA_DA_LINHA_DE_CAMPOS
+    linha_do_icms = linha_do_icms + ALTURA_DA_LINHA_DE_CAMPOS
     # As bases do ICMS monofásico são quantidades (qBCMono e qBCMonoReten), com até 4 casas.
-    desenhar_linha_de_valores(linha, c("BC DO ICMS MONOF\u00c1SICO", "VALOR DO ICMS MONOF\u00c1SICO",
-                                       "BC DO ICMS MONOF\u00c1SICO POR RETEN\u00c7\u00c3O",
-                                       "VALOR DO ICMS MONOF\u00c1SICO POR RETEN\u00c7\u00c3O"),
+    desenhar_linha_de_valores(linha_do_icms, c("BC DO ICMS MONOF\u00c1SICO", "VALOR DO ICMS MONOF\u00c1SICO",
+                                               "BC DO ICMS MONOF\u00c1SICO POR RETEN\u00c7\u00c3O",
+                                               "VALOR DO ICMS MONOF\u00c1SICO POR RETEN\u00c7\u00c3O"),
                               c(numero_brasileiro(as.numeric(nota$base_icms_monofasico), 2, 4),
                                 numero_brasileiro(as.numeric(nota$valor_icms_monofasico)),
                                 numero_brasileiro(as.numeric(nota$base_icms_monofasico_retencao), 2, 4),
                                 numero_brasileiro(as.numeric(nota$valor_icms_monofasico_retencao))), ja_formatados = TRUE)
   }
 
-  topo = geometria$topo_do_ibs
-  desenhar_texto("TOTAL DO IBS / CBS / IS", 0.25, topo + 0.04, tamanho = 6, negrito = TRUE)
-  linha = topo + ESPACO_DO_TITULO_DO_QUADRO
-  desenhar_linha_de_valores(linha, c("VALOR DA CBS", "VALOR DO IBS UF", "VALOR DO IBS MUNIC\u00cdPIO",
-                                     "VALOR DO IMPOSTO SELETIVO"),
+  topo_do_ibs = geometria$topo_do_ibs
+  desenhar_texto("TOTAL DO IBS / CBS / IS", 0.25, topo_do_ibs + 0.04, tamanho = 6, negrito = TRUE)
+  linha_do_ibs = topo_do_ibs + ESPACO_DO_TITULO_DO_QUADRO
+  desenhar_linha_de_valores(linha_do_ibs, c("VALOR DA CBS", "VALOR DO IBS UF", "VALOR DO IBS MUNIC\u00cdPIO",
+                                            "VALOR DO IMPOSTO SELETIVO"),
                             c(nota$valor_cbs, nota$valor_ibs_uf, nota$valor_ibs_municipio, nota$valor_is))
   if (nota$tem_grupo_monofasico) {
-    desenhar_linha_de_valores(linha + ALTURA_DA_LINHA_DE_CAMPOS,
+    desenhar_linha_de_valores(linha_do_ibs + ALTURA_DA_LINHA_DE_CAMPOS,
                               c("VALOR DO IBS MONOF\u00c1SICO", "VALOR DA CBS MONOF\u00c1SICA",
                                 "VALOR DO IBS MONOF\u00c1SICO POR RETEN\u00c7\u00c3O",
                                 "VALOR DA CBS MONOF\u00c1SICA POR RETEN\u00c7\u00c3O"),
@@ -909,19 +1025,22 @@ desenhar_totais_e_transporte_do_danfe = function(nota, geometria) {
   }
 
   if (!is.na(geometria$topo_do_issqn)) {
-    topo = geometria$topo_do_issqn
-    desenhar_texto("C\u00c1LCULO DO ISSQN", 0.25, topo + 0.04, tamanho = 6, negrito = TRUE)
-    desenhar_linha_de_valores(topo + ESPACO_DO_TITULO_DO_QUADRO,
+    inscricao_municipal = nota$emitente_im
+    if (is.na(inscricao_municipal)) {
+      inscricao_municipal = ""
+    }
+    desenhar_texto("C\u00c1LCULO DO ISSQN", 0.25, geometria$topo_do_issqn + 0.04, tamanho = 6, negrito = TRUE)
+    desenhar_linha_de_valores(geometria$topo_do_issqn + ESPACO_DO_TITULO_DO_QUADRO,
                               c("INSCRI\u00c7\u00c3O MUNICIPAL", "VALOR TOTAL DOS SERVI\u00c7OS", "BASE DE C\u00c1LCULO DO ISSQN",
                                 "VALOR DO ISSQN"),
-                              c(if (is.na(nota$emitente_im)) "" else nota$emitente_im, numero_brasileiro(as.numeric(nota$servicos)),
+                              c(inscricao_municipal, numero_brasileiro(as.numeric(nota$servicos)),
                                 numero_brasileiro(as.numeric(nota$base_iss)), numero_brasileiro(as.numeric(nota$valor_iss))),
                               ja_formatados = TRUE)
   }
 
-  topo = geometria$topo_do_transporte
-  desenhar_texto("TRANSPORTADOR / VOLUMES TRANSPORTADOS", 0.25, topo + 0.04, tamanho = 6, negrito = TRUE)
-  linha_1 = topo + ESPACO_DO_TITULO_DO_QUADRO
+  topo_do_transporte = geometria$topo_do_transporte
+  desenhar_texto("TRANSPORTADOR / VOLUMES TRANSPORTADOS", 0.25, topo_do_transporte + 0.04, tamanho = 6, negrito = TRUE)
+  linha_1 = topo_do_transporte + ESPACO_DO_TITULO_DO_QUADRO
   linha_2 = linha_1 + ALTURA_DA_LINHA_DE_CAMPOS
   linha_3 = linha_2 + ALTURA_DA_LINHA_DE_CAMPOS
   desenhar_caixa(0.25, linha_1, 9.02, 0.85, titulo = "NOME / RAZ\u00c3O SOCIAL", conteudo = nota$transportador_nome,
@@ -1003,38 +1122,57 @@ desenhar_produtos_do_danfe = function(nota, pagina, topo, altura) {
 # Uma linha de um item: em cada coluna, o que fica naquela posição do item (os valores só na primeira; as alíquotas e
 # os valores dos tributos, dois por linha, como no modelo da NT 2026.010).
 desenhar_linha_do_item = function(item, numero_da_linha, texto_da_descricao, inicios, y) {
-  larguras = COLUNAS_DOS_PRODUTOS_DO_DANFE$largura
-  nomes = COLUNAS_DOS_PRODUTOS_DO_DANFE$coluna
-  desenhar_texto_na_coluna(texto_da_descricao, inicios[nomes == "descricao"], larguras[nomes == "descricao"], y, "left")
+  desenhar_texto_na_coluna(texto_da_descricao, inicio_da_coluna_dos_produtos(inicios, "descricao"),
+                           largura_da_coluna_dos_produtos("descricao"), y, "left")
   if (numero_da_linha <= nrow(item$cst_cfop)) {
     desenhar_rotulo_e_valor(item$cst_cfop$rotulo[numero_da_linha], item$cst_cfop$valor[numero_da_linha],
-                            inicios[nomes == "cst_cfop"], larguras[nomes == "cst_cfop"], y)
+                            inicio_da_coluna_dos_produtos(inicios, "cst_cfop"), largura_da_coluna_dos_produtos("cst_cfop"), y)
   }
   if (numero_da_linha <= length(item$quantidade)) {
-    desenhar_texto_na_coluna(item$quantidade[numero_da_linha], inicios[nomes == "quantidade"], larguras[nomes == "quantidade"],
-                             y, "right")
+    desenhar_texto_na_coluna(item$quantidade[numero_da_linha], inicio_da_coluna_dos_produtos(inicios, "quantidade"),
+                             largura_da_coluna_dos_produtos("quantidade"), y, "right")
   }
   if (numero_da_linha == 1) {
-    desenhar_texto_na_coluna(item$valor_unitario, inicios[nomes == "valor_unitario"], larguras[nomes == "valor_unitario"],
-                             y, "right")
-    desenhar_texto_na_coluna(item$valor_total, inicios[nomes == "valor_total"], larguras[nomes == "valor_total"], y, "right")
+    desenhar_texto_na_coluna(item$valor_unitario, inicio_da_coluna_dos_produtos(inicios, "valor_unitario"),
+                             largura_da_coluna_dos_produtos("valor_unitario"), y, "right")
+    desenhar_texto_na_coluna(item$valor_total, inicio_da_coluna_dos_produtos(inicios, "valor_total"),
+                             largura_da_coluna_dos_produtos("valor_total"), y, "right")
   }
   if (numero_da_linha <= nrow(item$bases)) {
     desenhar_rotulo_e_valor(item$bases$rotulo[numero_da_linha], item$bases$valor[numero_da_linha],
-                            inicios[nomes == "bases"], larguras[nomes == "bases"], y)
+                            inicio_da_coluna_dos_produtos(inicios, "bases"), largura_da_coluna_dos_produtos("bases"), y)
   }
-  for (lado in 1:2) {
-    posicao = 2 * (numero_da_linha - 1) + lado
-    if (posicao > nrow(item$tributos)) {
-      next
-    }
-    largura_das_aliquotas = larguras[nomes == "aliquotas"] / 2
-    largura_dos_valores = larguras[nomes == "tributos"] / 2
-    desenhar_rotulo_e_valor(item$tributos$rotulo[posicao], item$tributos$aliquota[posicao],
-                            inicios[nomes == "aliquotas"] + (lado - 1) * largura_das_aliquotas, largura_das_aliquotas, y)
-    desenhar_rotulo_e_valor(item$tributos$rotulo[posicao], item$tributos$valor[posicao],
-                            inicios[nomes == "tributos"] + (lado - 1) * largura_dos_valores, largura_dos_valores, y)
+  tributos_da_linha = item$posicoes_dos_tributos[item$posicoes_dos_tributos$linha == numero_da_linha, ]
+  for (numero_na_linha in seq_len(nrow(tributos_da_linha))) {
+    desenhar_tributo_do_item(item$tributos[tributos_da_linha$tributo[numero_na_linha], ], inicios,
+                             tributos_da_linha$metade[numero_na_linha], y)
   }
+}
+
+largura_da_coluna_dos_produtos = function(coluna) {
+  COLUNAS_DOS_PRODUTOS_DO_DANFE$largura[COLUNAS_DOS_PRODUTOS_DO_DANFE$coluna == coluna]
+}
+
+inicio_da_coluna_dos_produtos = function(inicios, coluna) {
+  inicios[COLUNAS_DOS_PRODUTOS_DO_DANFE$coluna == coluna]
+}
+
+# Um tributo nas colunas das alíquotas e dos valores: na metade da esquerda (0), na da direita (1) ou nas colunas
+# inteiras (NA).
+desenhar_tributo_do_item = function(tributo, inicios, metade, y) {
+  if (is.na(metade)) {
+    largura_da_aliquota = largura_da_coluna_dos_produtos("aliquotas")
+    largura_do_valor = largura_da_coluna_dos_produtos("tributos")
+    inicio_da_aliquota = inicio_da_coluna_dos_produtos(inicios, "aliquotas")
+    inicio_do_valor = inicio_da_coluna_dos_produtos(inicios, "tributos")
+  } else {
+    largura_da_aliquota = largura_da_coluna_dos_produtos("aliquotas") / 2
+    largura_do_valor = largura_da_coluna_dos_produtos("tributos") / 2
+    inicio_da_aliquota = inicio_da_coluna_dos_produtos(inicios, "aliquotas") + metade * largura_da_aliquota
+    inicio_do_valor = inicio_da_coluna_dos_produtos(inicios, "tributos") + metade * largura_do_valor
+  }
+  desenhar_rotulo_e_valor(tributo$rotulo, tributo$aliquota, inicio_da_aliquota, largura_da_aliquota, y)
+  desenhar_rotulo_e_valor(tributo$rotulo, tributo$valor, inicio_do_valor, largura_do_valor, y)
 }
 
 desenhar_texto_na_coluna = function(texto, inicio, largura, y, alinhamento) {
@@ -1046,17 +1184,26 @@ desenhar_texto_na_coluna = function(texto, inicio, largura, y, alinhamento) {
 }
 
 # O rótulo à esquerda e o valor à direita, no espaço dado; quando os dois não cabem juntos no tamanho dos produtos,
-# saem um ponto menores.
+# saem um ponto menores e, se nem assim (um valor de muitos dígitos), no tamanho que cabe, para um não cobrir o outro.
 desenhar_rotulo_e_valor = function(rotulo, valor, inicio, largura, y) {
   if (is.na(valor) || valor == "") {
     return(invisible(NULL))
   }
   tamanho = TAMANHO_DOS_PRODUTOS
-  if (largura_do_texto(rotulo, tamanho) + largura_do_texto(valor, tamanho) + 0.15 > largura) {
+  if (largura_do_rotulo_e_do_valor(rotulo, valor, tamanho) > largura) {
     tamanho = TAMANHO_DOS_PRODUTOS - 1
+  }
+  largura_no_tamanho_menor = largura_do_rotulo_e_do_valor(rotulo, valor, tamanho)
+  if (largura_no_tamanho_menor > largura) {
+    tamanho = tamanho * largura / largura_no_tamanho_menor
   }
   desenhar_texto(rotulo, inicio + 0.05, y, tamanho = tamanho)
   desenhar_texto(valor, inicio + largura - 0.05, y, tamanho = tamanho, alinhamento = "right")
+}
+
+# A largura do rótulo e do valor lado a lado, com as margens e o espaço entre os dois.
+largura_do_rotulo_e_do_valor = function(rotulo, valor, tamanho) {
+  largura_do_texto(rotulo, tamanho) + largura_do_texto(valor, tamanho) + 0.15
 }
 
 # Os dados adicionais, no pé da primeira folha: as informações complementares, o espaço reservado ao fisco e, quando a

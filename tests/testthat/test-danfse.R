@@ -192,6 +192,62 @@ test_that("o DANFSe do Simples Nacional: o bloco da v1.03, os campos que o leiau
   expect_match(texto_v103, "0,15% R$ 1,50 0,85% R$ 8,50", fixed = TRUE)
 })
 
+test_that("o DANFSe que n\u00e3o cabe: sem as linhas de endere\u00e7o e sem o canhoto, numa p\u00e1gina s\u00f3, com os totais", {
+  skip_if_not_installed("pdftools")
+  skip_if_not_installed("qrcode")
+  nota = nfse_especial_que_nao_cabe_inteira()
+  expect_length(erros_no_schema_da_nfse(nota), 0)
+  arquivo = danfse_pdf(nota, tempfile(fileext = ".pdf"))
+  expect_identical(pdftools::pdf_info(arquivo)$pages, 1L)
+  texto = texto_do_pdf(arquivo)
+  expect_match(texto, "INTERMEDIARIO DE TESTE", fixed = TRUE)
+  # A nota 1 do Anexo: a linha do endereço e do e-mail sai das quatro pessoas; o canhoto (opcional) sai também.
+  expect_false(grepl("E-mail", texto, fixed = TRUE))
+  expect_false(grepl("RUA DE TESTE", texto, fixed = TRUE))
+  expect_false(grepl("IDENTIFICA\u00c7\u00c3O E ASSINATURA", texto, fixed = TRUE))
+  # As informações complementares e a linha dos totais dos tributos ficam dentro da borda da página.
+  expect_match(texto, "N\u00fam. Ped.: PEDIDO-55 Totais Aproximados", fixed = TRUE)
+  palavras = pdftools::pdf_data(arquivo)[[1]]
+  altura_em_pontos = pdftools::pdf_pagesize(arquivo)$height[1]
+  linha_dos_totais = palavras[palavras$text == "Aproximados", ]
+  expect_lt((linha_dos_totais$y + linha_dos_totais$height) / altura_em_pontos * 29.7, 29.55)
+  # A nota que cabe continua com o endereço e o canhoto.
+  texto_da_que_cabe = texto_do_pdf(danfse_pdf(nfse_especial_de_locacao(), tempfile(fileext = ".pdf")))
+  expect_match(texto_da_que_cabe, "E-mail", fixed = TRUE)
+  expect_match(texto_da_que_cabe, "IDENTIFICA\u00c7\u00c3O E ASSINATURA", fixed = TRUE)
+})
+
+test_that("o DANFSe Especial: a inscri\u00e7\u00e3o de cada unidade na linha dela e o im\u00f3vel do leiaute 1.01", {
+  skip_if_not_installed("pdftools")
+  skip_if_not_installed("qrcode")
+  # A primeira unidade sem inscrição: o traço fica na linha dela, e a inscrição da segunda, na linha do endereço.
+  sem_inscricao = trocar_uma_vez(nfse_especial_de_locacao(), "<inscImobFisc>0000000001</inscImobFisc>\n", "")
+  expect_length(erros_no_schema_da_nfse(sem_inscricao), 0)
+  palavras = pdftools::pdf_data(danfse_pdf(sem_inscricao, tempfile(fileext = ".pdf")))[[1]]
+  coluna_das_inscricoes = 15.62 / 2.54 * 72
+  primeira_unidade = palavras[palavras$text == "10000001", ]
+  traco_da_primeira = palavras[palavras$text == "-" & palavras$x > coluna_das_inscricoes & palavras$y == primeira_unidade$y, ]
+  expect_identical(nrow(traco_da_primeira), 1L)
+  segunda_unidade = palavras[palavras$text == "RUA" & palavras$y > primeira_unidade$y, ]
+  inscricao_da_segunda = palavras[palavras$text == "0000000002", ]
+  expect_identical(inscricao_da_segunda$y, segunda_unidade$y)
+  # O leiaute 1.01: o imóvel é uma unidade só, com a inscrição e o endereço nele mesmo.
+  exemplo = paste(readLines(system.file("exemplos", "nfse_sp_v101.xml", package = "RNFe"), encoding = "UTF-8"), collapse = "\n")
+  imovel_do_1_01 = trocar_uma_vez(exemplo, "          <indDest>0</indDest>\n",
+                                  paste0("          <indDest>0</indDest>\n          <imovel>\n",
+                                         "            <inscImobFisc>0007778889</inscImobFisc>\n            <end>\n",
+                                         "              <CEP>01001000</CEP>\n              <xLgr>RUA DO IMOVEL</xLgr>\n",
+                                         "              <nro>10</nro>\n              <xBairro>CENTRO</xBairro>\n",
+                                         "            </end>\n          </imovel>\n"))
+  # O imóvel não acrescenta erro no XSD 1.01 (o exemplo já tem um: o padrão da série no XSD oficial começa com "^").
+  schema_do_1_01 = xml2::read_xml(system.file("schemas", "nfse", "NFSe_v1.01.xsd", package = "RNFe"))
+  validacao_do_exemplo = xml2::xml_validate(xml2::read_xml(exemplo), schema_do_1_01)
+  validacao_com_imovel = xml2::xml_validate(xml2::read_xml(imovel_do_1_01), schema_do_1_01)
+  expect_identical(attr(validacao_com_imovel, "errors"), attr(validacao_do_exemplo, "errors"))
+  texto_do_1_01 = texto_do_pdf(danfse_pdf(imovel_do_1_01, tempfile(fileext = ".pdf"), modelo = "especial"))
+  expect_match(texto_do_1_01, "RUA DO IMOVEL, 10, CENTRO, CEP 01.001-000 0007778889", fixed = TRUE)
+})
+
 test_that("o DANFSe da NT 008 v1.02: as datas do XML, a marca d'\u00e1gua, o PIS e a COFINS retidos e os itens do pedido", {
   skip_if_not_installed("pdftools")
   skip_if_not_installed("qrcode")

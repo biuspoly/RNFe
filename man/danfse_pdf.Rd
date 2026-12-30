@@ -64,6 +64,12 @@ valores do IBS e da CBS no Simples) ainda não estão no leiaute 1.02 da NFS-e:
 o DANFSe os lê de onde a NT diz e mostra o código como vem, porque a tabela
 das descrições ainda não saiu; até lá, saem com o traço.
 
+A página é uma só (o item 2.2 da NT). Quando a nota traz mais do que cabe (o
+Especial cresce um registro por linha), saem, nesta ordem, a linha do
+endereço e do e-mail das pessoas, do intermediário ao prestador (a nota 1 do
+Anexo deixa suprimir), o canhoto (opcional, item 2.1.14) e linhas da
+descrição; se nem assim couber, a função para com erro.
+
 A NFS-e cancelada ou substituída leva a marca d'água "CANCELADA" ou
 "SUBSTITUÍDA": o XML da nota não diz isso (o cancelamento é um evento), e a
 situação vai em \code{situacao} (os eventos da nota vêm em \code{\link[=nfse_situacao]{nfse_situacao()}}).

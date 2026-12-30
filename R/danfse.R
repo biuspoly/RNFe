@@ -121,6 +121,12 @@ ALTURA_DA_LINHA_DE_REGISTRO = 0.29
 #' o DANFSe os lê de onde a NT diz e mostra o código como vem, porque a tabela
 #' das descrições ainda não saiu; até lá, saem com o traço.
 #'
+#' A página é uma só (o item 2.2 da NT). Quando a nota traz mais do que cabe (o
+#' Especial cresce um registro por linha), saem, nesta ordem, a linha do
+#' endereço e do e-mail das pessoas, do intermediário ao prestador (a nota 1 do
+#' Anexo deixa suprimir), o canhoto (opcional, item 2.1.14) e linhas da
+#' descrição; se nem assim couber, a função para com erro.
+#'
 #' A NFS-e cancelada ou substituída leva a marca d'água "CANCELADA" ou
 #' "SUBSTITUÍDA": o XML da nota não diz isso (o cancelamento é um evento), e a
 #' situação vai em `situacao` (os eventos da nota vêm em [nfse_situacao()]).
@@ -167,6 +173,9 @@ danfse_pdf = function(xml, arquivo, situacao = "normal", modelo = "automatico") 
   documento = ler_o_xml_para_assinar(xml)
   informacao = xml2::xml_find_first(documento, "//*[local-name()='infNFSe']")
   dps = xml2::xml_find_first(informacao, ".//*[local-name()='infDPS']")
+  especial = identical(modelo, "especial") ||
+    (identical(modelo, "automatico") && substr(nota$codigo_tributacao_nacional, 1, 4) %in% SUBITENS_DOS_NOVOS_FATOS_GERADORES)
+  encaixe = encaixe_do_danfse(nota, dps, informacao, especial)
   abrir_o_pdf(arquivo, LARGURA_DO_A4, ALTURA_DO_A4, familia = "Helvetica")
   on.exit(grDevices::dev.off(), add = TRUE)
   grid::grid.newpage()
@@ -177,8 +186,76 @@ danfse_pdf = function(xml, arquivo, situacao = "normal", modelo = "automatico") 
                   width = grid::unit(LARGURA_DO_A4 - 2 * distancia_do_caminho, "cm"),
                   height = grid::unit(ALTURA_DO_A4 - 2 * distancia_do_caminho, "cm"), just = c("left", "top"),
                   gp = grid::gpar(fill = NA, lwd = ESPESSURA_DE_UM_PONTO))
-  especial = identical(modelo, "especial") ||
-    (identical(modelo, "automatico") && substr(nota$codigo_tributacao_nacional, 1, 4) %in% SUBITENS_DOS_NOVOS_FATOS_GERADORES)
+  y = desenhar_os_blocos_do_danfse(nota, dps, informacao, especial, encaixe)
+  desenhar_informacoes_do_danfse(nota, dps, y, especial, encaixe$canhoto)
+  if (encaixe$canhoto) {
+    desenhar_canhoto_do_danfse(nota)
+  }
+  if (!is.na(MARCAS_DO_DANFSE[[situacao]])) {
+    grid::grid.text(texto_para_o_pdf(MARCAS_DO_DANFSE[[situacao]]), x = grid::unit(0.5, "npc"), y = grid::unit(0.5, "npc"),
+                    rot = 55, gp = grid::gpar(fontsize = 80, col = COR_DA_MARCA_DO_DANFSE))
+  }
+  invisible(arquivo)
+}
+
+# O DANFSe tem uma página só (o item 2.2 da NT). Quando o que a nota traz não cabe (o Especial com imóveis, bens ou
+# condomínios cresce um registro por linha), sai primeiro a linha do endereço e do e-mail das pessoas, que a nota 1 do
+# Anexo deixa suprimir, do intermediário ao prestador; depois o canhoto, que é opcional (o item 2.1.14); por fim, as
+# linhas da descrição, com reticências. Cabe quando as informações complementares, menos o xInfComp, que a NT manda
+# abreviar, aparecem inteiras, com a linha dos totais dos tributos. As medidas saem de um PDF que não é gravado.
+encaixe_do_danfse = function(nota, dps, informacao, especial) {
+  grDevices::pdf(NULL, width = LARGURA_DO_A4 / 2.54, height = ALTURA_DO_A4 / 2.54, family = "Helvetica",
+                 encoding = "WinAnsi.enc")
+  on.exit(grDevices::dev.off(), add = TRUE)
+  encaixe = list(enderecos = c(prest = TRUE, toma = TRUE, dest = TRUE, interm = TRUE), canhoto = TRUE,
+                 linhas_da_descricao = LINHAS_DA_DESCRICAO_DO_SERVICO)
+  if (cabe_na_pagina_do_danfse(nota, dps, informacao, especial, encaixe)) {
+    return(encaixe)
+  }
+  for (pessoa in c("interm", "dest", "toma", "prest")) {
+    encaixe$enderecos[[pessoa]] = FALSE
+    if (cabe_na_pagina_do_danfse(nota, dps, informacao, especial, encaixe)) {
+      return(encaixe)
+    }
+  }
+  encaixe$canhoto = FALSE
+  if (cabe_na_pagina_do_danfse(nota, dps, informacao, especial, encaixe)) {
+    return(encaixe)
+  }
+  for (linhas_da_descricao in rev(seq_len(LINHAS_DA_DESCRICAO_DO_SERVICO - 1))) {
+    encaixe$linhas_da_descricao = linhas_da_descricao
+    if (cabe_na_pagina_do_danfse(nota, dps, informacao, especial, encaixe)) {
+      return(encaixe)
+    }
+  }
+  stop("A NFS-e traz mais do que cabe na p\u00e1gina \u00fanica do DANFSe (o item 2.2 da NT 008), mesmo sem as linhas de ",
+       "endere\u00e7o, sem o canhoto e com uma linha s\u00f3 da descri\u00e7\u00e3o.", call. = FALSE)
+}
+
+cabe_na_pagina_do_danfse = function(nota, dps, informacao, especial, encaixe) {
+  grid::grid.newpage()
+  inicio_das_informacoes = desenhar_os_blocos_do_danfse(nota, dps, informacao, especial, encaixe)
+  informacoes = informacoes_complementares_do_danfse(nota, dps, especial)
+  linhas_necessarias = length(quebrar_texto(paste(informacoes$demais, collapse = " | "), 20.2, 7))
+  if (!is.na(informacoes$contribuinte)) {
+    linhas_necessarias = linhas_necessarias + 1
+  }
+  linhas_das_informacoes_na_pagina(inicio_das_informacoes, encaixe$canhoto) >= linhas_necessarias
+}
+
+# Quantas linhas de 7 pontos cabem nas informações complementares, deixando a linha dos totais dos tributos: até o
+# canhoto ou, sem ele, até a borda da página. Negativo quando nem a linha dos totais cabe.
+linhas_das_informacoes_na_pagina = function(inicio_das_informacoes, com_canhoto) {
+  if (com_canhoto) {
+    fim_das_informacoes = 28.10
+  } else {
+    fim_das_informacoes = ALTURA_DO_A4 - 0.25
+  }
+  floor((fim_das_informacoes - 0.1 - (inicio_das_informacoes + 0.45) - 0.35) / 0.29)
+}
+
+# Os blocos do DANFSe, do cabeçalho aos totais; devolve onde começam as informações complementares.
+desenhar_os_blocos_do_danfse = function(nota, dps, informacao, especial, encaixe) {
   desenhar_cabecalho_do_danfse(nota, especial)
   y = desenhar_dados_da_nfse(nota, informacao, dps)
   tomador = pessoa_do_danfse(dps, "toma")
@@ -199,39 +276,36 @@ danfse_pdf = function(xml, arquivo, situacao = "normal", modelo = "automatico") 
   y = desenhar_pessoa_do_danfse(titulo_do_prestador, pessoa_do_danfse(dps, "prest", nota, informacao), y,
                                 paste(titulo_do_prestador, "N\u00c3O IDENTIFICADO NA NFS-e"), com_inscricao = !especial,
                                 com_simples = TRUE, nota = nota,
-                                regime_ibs_cbs = texto_pelo_caminho(dps, "prest/regTrib/regApIBSCBSSN"))
+                                regime_ibs_cbs = texto_pelo_caminho(dps, "prest/regTrib/regApIBSCBSSN"),
+                                com_endereco = encaixe$enderecos[["prest"]])
   y = desenhar_pessoa_do_danfse(titulo_do_tomador, tomador, y,
-                                "TOMADOR/ADQUIRENTE DA OPERA\u00c7\u00c3O N\u00c3O IDENTIFICADO NA NFS-e", com_inscricao = !especial)
+                                "TOMADOR/ADQUIRENTE DA OPERA\u00c7\u00c3O N\u00c3O IDENTIFICADO NA NFS-e", com_inscricao = !especial,
+                                com_endereco = encaixe$enderecos[["toma"]])
   # A nota 3: o indDest 0 diz que o destinatário é o próprio tomador (o leiaute não repete os dados dele).
   if (identical(texto_pelo_caminho(dps, "indDest|IBSCBS/indDest"), "0")) {
     y = desenhar_linha_unica_do_danfse("O DESTINAT\u00c1RIO \u00c9 O PR\u00d3PRIO TOMADOR/ADQUIRENTE DA OPERA\u00c7\u00c3O", y)
   } else {
     y = desenhar_pessoa_do_danfse("DESTINAT\u00c1RIO DA OPERA\u00c7\u00c3O", destinatario, y,
-                                  "DESTINAT\u00c1RIO DA OPERA\u00c7\u00c3O N\u00c3O IDENTIFICADO NA NFS-e", com_inscricao = FALSE)
+                                  "DESTINAT\u00c1RIO DA OPERA\u00c7\u00c3O N\u00c3O IDENTIFICADO NA NFS-e", com_inscricao = FALSE,
+                                  com_endereco = encaixe$enderecos[["dest"]])
   }
   y = desenhar_pessoa_do_danfse("INTERMEDI\u00c1RIO DA OPERA\u00c7\u00c3O", pessoa_do_danfse(dps, "interm"), y,
-                                "INTERMEDI\u00c1RIO DA OPERA\u00c7\u00c3O N\u00c3O IDENTIFICADO NA NFS-e", com_inscricao = !especial)
+                                "INTERMEDI\u00c1RIO DA OPERA\u00c7\u00c3O N\u00c3O IDENTIFICADO NA NFS-e", com_inscricao = !especial,
+                                com_endereco = encaixe$enderecos[["interm"]])
   if (especial) {
     # O Especial não tem o bloco do ISSQN nem a frase de que a operação não é sujeita a ele: o cabeçalho já diz.
-    y = desenhar_operacao_do_danfse(nota, dps, y)
+    y = desenhar_operacao_do_danfse(nota, dps, y, encaixe$linhas_da_descricao)
     y = desenhar_imoveis_do_danfse(dps, y)
     y = desenhar_bens_moveis_do_danfse(dps, y)
     y = desenhar_condominios_do_danfse(dps, y)
   } else {
-    y = desenhar_servico_do_danfse(nota, dps, y)
+    y = desenhar_servico_do_danfse(nota, dps, y, encaixe$linhas_da_descricao)
     y = desenhar_tributacao_municipal_do_danfse(nota, dps, informacao, y)
   }
   y = desenhar_tributacao_federal_do_danfse(nota, y)
   y = desenhar_ibs_cbs_do_danfse(nota, dps, informacao, y, especial)
   y = desenhar_simples_nacional_do_danfse(nota, informacao, y)
-  y = desenhar_totais_do_danfse(nota, y, especial)
-  desenhar_informacoes_do_danfse(nota, dps, y, especial)
-  desenhar_canhoto_do_danfse(nota)
-  if (!is.na(MARCAS_DO_DANFSE[[situacao]])) {
-    grid::grid.text(texto_para_o_pdf(MARCAS_DO_DANFSE[[situacao]]), x = grid::unit(0.5, "npc"), y = grid::unit(0.5, "npc"),
-                    rot = 55, gp = grid::gpar(fontsize = 80, col = COR_DA_MARCA_DO_DANFSE))
-  }
-  invisible(arquivo)
+  desenhar_totais_do_danfse(nota, y, especial)
 }
 
 # O conteúdo do campo: o texto, ou um traço quando a nota não tem (a nota 12 da NT). No campo em que o item 2.4.5 diz
@@ -408,8 +482,10 @@ municipio_com_a_uf = function(codigo) {
   if (is.na(posicao)) NA_character_ else paste(municipios$nome[posicao], "/", municipios$uf[posicao])
 }
 
+# A pessoa: o documento, a inscrição municipal (fora do Especial), o telefone, o nome e o município; a linha do endereço
+# e do e-mail, que a nota 1 do Anexo deixa suprimir (`com_endereco`); no prestador, a linha do Simples Nacional.
 desenhar_pessoa_do_danfse = function(titulo, pessoa, y, frase_sem_pessoa, com_inscricao = TRUE, com_simples = FALSE, nota = NULL,
-                                     regime_ibs_cbs = NA_character_) {
+                                     regime_ibs_cbs = NA_character_, com_endereco = TRUE) {
   if (is.null(pessoa)) {
     return(desenhar_linha_unica_do_danfse(frase_sem_pessoa, y))
   }
@@ -422,24 +498,28 @@ desenhar_pessoa_do_danfse = function(titulo, pessoa, y, frase_sem_pessoa, com_in
   campo_do_danfse(0.30, y + 0.64, 10.19, 0.63, "Nome / Nome Empresarial", conteudo_do_danfse(pessoa$nome, 77))
   campo_do_danfse(10.51, y + 0.64, 5.09, 0.63, "Munic\u00edpio / Sigla UF", conteudo_do_danfse(pessoa$municipio, tamanho = 37))
   campo_do_danfse(15.62, y + 0.64, 5.09, 0.63, "C\u00f3digo IBGE / CEP", conteudo_do_danfse(pessoa$codigo_e_cep))
-  campo_do_danfse(0.30, y + 1.30, 10.19, 0.63, "Endere\u00e7o", conteudo_do_danfse(pessoa$endereco, 77))
-  campo_do_danfse(10.51, y + 1.30, 10.19, 0.63, "E-mail", conteudo_do_danfse(pessoa$email, 77))
+  y_da_linha_do_simples = y + 1.30
+  if (com_endereco) {
+    campo_do_danfse(0.30, y + 1.30, 10.19, 0.63, "Endere\u00e7o", conteudo_do_danfse(pessoa$endereco, 77))
+    campo_do_danfse(10.51, y + 1.30, 10.19, 0.63, "E-mail", conteudo_do_danfse(pessoa$email, 77))
+    y_da_linha_do_simples = y + 1.94
+  }
   if (com_simples) {
     # As três posições do Anexo I da versão 1.03: o Simples na primeira coluna, o regime de apuração na segunda (com duas
     # de largura; a tabela do item 2.4.5 diz 10,51, mas o modelo, que a NT manda seguir, o põe na segunda) e o regime do
     # IBS e da CBS na quarta. Este ainda não está no leiaute 1.02, nem a tabela das descrições: sai o código.
-    campo_do_danfse(0.30, y + 1.94, 5.09, 0.63, "Simples Nacional na Data de Compet\u00eancia",
+    campo_do_danfse(0.30, y_da_linha_do_simples, 5.09, 0.63, "Simples Nacional na Data de Compet\u00eancia",
                     conteudo_do_danfse(texto_do_codigo_do_danfse(nota, "prestador_simples_nacional"), 37))
-    campo_do_danfse(5.41, y + 1.94, 10.19, 0.63, "Regime de Apura\u00e7\u00e3o Tribut\u00e1ria pelo SN",
+    campo_do_danfse(5.41, y_da_linha_do_simples, 10.19, 0.63, "Regime de Apura\u00e7\u00e3o Tribut\u00e1ria pelo SN",
                     conteudo_do_danfse(texto_do_codigo_do_danfse(nota, "prestador_regime_apuracao_simples"), 77))
-    campo_do_danfse(15.62, y + 1.94, 5.09, 0.63, "Reg. Apur. Tribut\u00e1ria pelo SN para IBS/CBS",
+    campo_do_danfse(15.62, y_da_linha_do_simples, 5.09, 0.63, "Reg. Apur. Tribut\u00e1ria pelo SN para IBS/CBS",
                     conteudo_do_danfse(regime_ibs_cbs, 37))
-    return(y + 2.58)
+    return(y_da_linha_do_simples + 0.64)
   }
-  y + 1.94
+  y_da_linha_do_simples
 }
 
-desenhar_servico_do_danfse = function(nota, dps, y) {
+desenhar_servico_do_danfse = function(nota, dps, y, linhas_da_descricao) {
   titulo_do_bloco_do_danfse("SERVI\u00c7O PRESTADO", y)
   codigos_de_tributacao = c(codigo_nacional_com_pontos(nota), nota$codigo_tributacao_municipal)
   codigos_de_tributacao = codigos_de_tributacao[!is.na(codigos_de_tributacao)]
@@ -450,10 +530,13 @@ desenhar_servico_do_danfse = function(nota, dps, y) {
                   conteudo_do_danfse(local_da_prestacao_do_danfse(nota), tamanho = 42))
   # A descrição da tributação nacional ou municipal: 7 pontos (o mínimo do item 2.4.4), até 167 caracteres e na largura
   # do quadro, com reticências no que não cabe.
-  descricao_do_codigo = if (!is.na(nota$tributacao_municipal)) nota$tributacao_municipal else nota$tributacao_nacional
+  descricao_do_codigo = nota$tributacao_municipal
+  if (is.na(descricao_do_codigo)) {
+    descricao_do_codigo = nota$tributacao_nacional
+  }
   desenhar_texto(texto_na_largura(conteudo_do_danfse(descricao_do_codigo, 167), 20.2, 7), 0.40, y + 0.70, tamanho = 7)
   y = desenhar_atividade_do_simples_do_danfse(dps, y + 1.05)
-  desenhar_descricao_do_danfse("Descri\u00e7\u00e3o do Servi\u00e7o", nota$descricao_servico, y)
+  desenhar_descricao_do_danfse("Descri\u00e7\u00e3o do Servi\u00e7o", nota$descricao_servico, y, linhas_da_descricao)
 }
 
 # A atividade do Simples Nacional (o cAtvSN da NT 008 v1.03, que o leiaute 1.02 ainda não tem): a linha só aparece
@@ -468,20 +551,21 @@ desenhar_atividade_do_simples_do_danfse = function(dps, y) {
   y + 0.66
 }
 
-# A descrição do serviço ou da operação: o título e até 12 linhas de 7 pontos, com reticências no que não cabe.
-desenhar_descricao_do_danfse = function(titulo, descricao, y) {
-  linhas_da_descricao = linhas_com_reticencias(quebrar_texto(conteudo_do_danfse(descricao, 1297), 20.2, 7),
-                                               LINHAS_DA_DESCRICAO_DO_SERVICO, 20.2)
+# A descrição do serviço ou da operação: o título e as linhas de 7 pontos (até 12, ou menos quando a página não tem
+# espaço), com reticências no que não cabe.
+desenhar_descricao_do_danfse = function(titulo, descricao, y, linhas_da_descricao) {
+  linhas_desenhadas = linhas_com_reticencias(quebrar_texto(conteudo_do_danfse(descricao, 1297), 20.2, 7),
+                                             linhas_da_descricao, 20.2)
   desenhar_texto(titulo, 0.40, y, tamanho = 6, negrito = TRUE)
-  for (numero_da_linha in seq_along(linhas_da_descricao)) {
-    desenhar_texto(linhas_da_descricao[numero_da_linha], 0.40, y + 0.25 + (numero_da_linha - 1) * 0.29, tamanho = 7)
+  for (numero_da_linha in seq_along(linhas_desenhadas)) {
+    desenhar_texto(linhas_desenhadas[numero_da_linha], 0.40, y + 0.25 + (numero_da_linha - 1) * 0.29, tamanho = 7)
   }
-  y + 0.30 + max(1, length(linhas_da_descricao)) * 0.29 + 0.1
+  y + 0.30 + max(1, length(linhas_desenhadas)) * 0.29 + 0.1
 }
 
 # O bloco da operação do DANFSe Especial (o item 3.1.1): o código de tributação nacional (sem o municipal), a NBS, o
 # local, as descrições do código e da NBS lado a lado (77 caracteres cada), a atividade do Simples e a descrição.
-desenhar_operacao_do_danfse = function(nota, dps, y) {
+desenhar_operacao_do_danfse = function(nota, dps, y, linhas_da_descricao) {
   titulo_do_bloco_do_danfse("OPERA\u00c7\u00c3O / FORNECIMENTO", y)
   campo_do_danfse(5.41, y, 5.09, 0.63, "C\u00f3digo de Tributa\u00e7\u00e3o Nacional", conteudo_do_danfse(codigo_nacional_com_pontos(nota)))
   campo_do_danfse(10.51, y, 5.09, 0.63, "C\u00f3digo da NBS", conteudo_do_danfse(nbs_com_pontos(nota)))
@@ -490,7 +574,7 @@ desenhar_operacao_do_danfse = function(nota, dps, y) {
   desenhar_texto(texto_na_largura(conteudo_do_danfse(nota$tributacao_nacional, 77), 10.0, 7), 0.40, y + 0.70, tamanho = 7)
   desenhar_texto(texto_na_largura(conteudo_do_danfse(nota$nbs_descricao, 77), 10.0, 7), 10.61, y + 0.70, tamanho = 7)
   y = desenhar_atividade_do_simples_do_danfse(dps, y + 1.05)
-  desenhar_descricao_do_danfse("Descri\u00e7\u00e3o da Opera\u00e7\u00e3o", nota$descricao_servico, y)
+  desenhar_descricao_do_danfse("Descri\u00e7\u00e3o da Opera\u00e7\u00e3o", nota$descricao_servico, y, linhas_da_descricao)
 }
 
 # O código de tributação nacional na máscara da NT (nn.nn.nn).
@@ -578,15 +662,20 @@ desenhar_imoveis_do_danfse = function(dps, y) {
                     reais_do_danfse(texto_pelo_caminho(locacao, "vDescCondTot")))
     y = y + 0.64
   }
+  # Cada unidade numa linha, com o CIB ou o endereço e a inscrição dela lado a lado (o traço na que não tem inscrição).
+  # No leiaute 1.01 o imóvel é uma unidade só, com o CIB ou o endereço e a inscrição nele mesmo.
   unidades_do_imovel = xml2::xml_find_all(imovel, caminho_pelo_nome_local("gUnidImob"))
+  if (length(unidades_do_imovel) == 0 && !is.na(texto_pelo_caminho(imovel, "cCIB|end/xLgr"))) {
+    unidades_do_imovel = list(imovel)
+  }
   enderecos_das_unidades = character()
   inscricoes_das_unidades = character()
   for (unidade in unidades_do_imovel) {
     enderecos_das_unidades = c(enderecos_das_unidades, cib_ou_endereco_do_danfse(unidade))
-    inscricao_da_unidade = texto_pelo_caminho(unidade, "inscImobFisc")
-    if (!is.na(inscricao_da_unidade)) {
-      inscricoes_das_unidades = c(inscricoes_das_unidades, inscricao_da_unidade)
-    }
+    inscricoes_das_unidades = c(inscricoes_das_unidades, conteudo_do_danfse(texto_pelo_caminho(unidade, "inscImobFisc")))
+  }
+  if (all(inscricoes_das_unidades == "-")) {
+    inscricoes_das_unidades = character()
   }
   enderecos_das_unidades = registros_ate_o_maximo(enderecos_das_unidades, REGISTROS_DOS_IMOVEIS_E_CONDOMINIOS)
   inscricoes_das_unidades = registros_ate_o_maximo(inscricoes_das_unidades, REGISTROS_DOS_IMOVEIS_E_CONDOMINIOS)
@@ -937,19 +1026,30 @@ inscricao_imobiliaria_do_danfse = function(dps) {
 
 # O texto de todos os campos do caminho, separados por vírgula (NA quando a nota não tem nenhum).
 textos_de_todos_do_danfse = function(dps, caminho) {
-  textos_achados = xml2::xml_text(xml2::xml_find_all(dps, caminho_pelo_nome_local(caminho)))
-  if (length(textos_achados) == 0) {
+  textos_do_caminho = xml2::xml_text(xml2::xml_find_all(dps, caminho_pelo_nome_local(caminho)))
+  if (length(textos_do_caminho) == 0) {
     return(NA_character_)
   }
-  paste(textos_achados, collapse = ", ")
+  paste(textos_do_caminho, collapse = ", ")
 }
 
 # As informações complementares (o item 2.4.5 e, no Especial, o 3.4.1), na ordem da NT e separadas por "|", com a linha
 # fixa dos totais aproximados dos tributos depois. O Especial só tem as do contribuinte, da substituição, do documento
 # de referência, do documento técnico e do pedido. A obra e o imóvel vêm campo a campo, com "Inf. Obra - " e
 # "Inf. Imóvel - " na frente (as notas 9 e 10).
-desenhar_informacoes_do_danfse = function(nota, dps, y, especial) {
+desenhar_informacoes_do_danfse = function(nota, dps, y, especial, com_canhoto) {
   titulo_do_bloco_do_danfse("INFORMA\u00c7\u00d5ES COMPLEMENTARES", y, 0.39)
+  informacoes = informacoes_complementares_do_danfse(nota, dps, especial)
+  linhas_que_cabem = max(0, linhas_das_informacoes_na_pagina(y, com_canhoto))
+  linhas_das_informacoes = linhas_das_informacoes_complementares(informacoes$contribuinte, informacoes$demais, linhas_que_cabem)
+  for (numero_da_linha in seq_along(linhas_das_informacoes)) {
+    desenhar_texto(linhas_das_informacoes[numero_da_linha], 0.40, y + 0.45 + (numero_da_linha - 1) * 0.29, tamanho = 7)
+  }
+  desenhar_texto(texto_dos_tributos_aproximados(dps), 0.40, y + 0.45 + length(linhas_das_informacoes) * 0.29, tamanho = 7)
+}
+
+# O xInfComp (`contribuinte`) e as demais informações complementares, na ordem da NT, cada uma com o rótulo.
+informacoes_complementares_do_danfse = function(nota, dps, especial) {
   informacao_do_contribuinte = rotulo_do_danfse("Inf. Cont.:", texto_pelo_caminho(dps, "serv/infoCompl/xInfComp"))
   substituida = rotulo_do_danfse("NFS-e Subst.:", texto_pelo_caminho(dps, "subst/chSubstda"))
   documento_de_referencia = rotulo_do_danfse("Doc. Ref.:", texto_pelo_caminho(dps, "serv/infoCompl/docRef"))
@@ -977,13 +1077,7 @@ desenhar_informacoes_do_danfse = function(nota, dps, y, especial) {
       rotulo_do_danfse("Inf. A. T. Mun.:", nota$outras_informacoes)
     )
   }
-  demais_informacoes = demais_informacoes[!is.na(demais_informacoes)]
-  linhas_que_cabem = max(0, floor((28.10 - 0.1 - (y + 0.45) - 0.35) / 0.29))
-  linhas_das_informacoes = linhas_das_informacoes_complementares(informacao_do_contribuinte, demais_informacoes, linhas_que_cabem)
-  for (numero_da_linha in seq_along(linhas_das_informacoes)) {
-    desenhar_texto(linhas_das_informacoes[numero_da_linha], 0.40, y + 0.45 + (numero_da_linha - 1) * 0.29, tamanho = 7)
-  }
-  desenhar_texto(texto_dos_tributos_aproximados(dps), 0.40, y + 0.45 + length(linhas_das_informacoes) * 0.29, tamanho = 7)
+  list(contribuinte = informacao_do_contribuinte, demais = demais_informacoes[!is.na(demais_informacoes)])
 }
 
 LIMITE_DAS_INFORMACOES_COMPLEMENTARES = 1997
@@ -1005,9 +1099,9 @@ linhas_das_informacoes_complementares = function(informacao_do_contribuinte, dem
     while (menor_tamanho < maior_tamanho) {
       tamanho_testado = ceiling((menor_tamanho + maior_tamanho) / 2)
       texto_testado = informacoes_com_o_contribuinte_abreviado(informacao_do_contribuinte, tamanho_testado, texto_dos_demais)
-      cabe = nchar(texto_testado) <= LIMITE_DAS_INFORMACOES_COMPLEMENTARES + 3 &&
+      texto_testado_cabe = nchar(texto_testado) <= LIMITE_DAS_INFORMACOES_COMPLEMENTARES + 3 &&
         length(quebrar_texto(texto_testado, 20.2, 7)) <= linhas_que_cabem
-      if (cabe) {
+      if (texto_testado_cabe) {
         menor_tamanho = tamanho_testado
       } else {
         maior_tamanho = tamanho_testado - 1

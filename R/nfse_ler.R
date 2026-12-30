@@ -98,9 +98,9 @@ valor_retido_csll                   DPS/infDPS/valores/trib/tribFed/vRetCSLL    
 finalidade                          DPS/infDPS/IBSCBS/finNFSe|DPS/infDPS/finNFSe                                                inteiro
 consumo_final                       DPS/infDPS/IBSCBS/indFinal                                                                  inteiro
 indicador_operacao                  DPS/infDPS/IBSCBS/cIndOp                                                                    texto
-destinatario_indicador              DPS/infDPS/IBSCBS/indDest|DPS/infDPS/indDest                                                inteiro
-destinatario_documento              DPS/infDPS/IBSCBS/dest/CNPJ|DPS/infDPS/IBSCBS/dest/CPF|DPS/infDPS/IBSCBS/dest/NIF|DPS/infDPS/dest/CNPJ|DPS/infDPS/dest/CPF|DPS/infDPS/dest/NIF texto
-destinatario_nome                   DPS/infDPS/IBSCBS/dest/xNome|DPS/infDPS/dest/xNome                                          texto
+destinatario_indicador              DPS/infDPS/indDest|DPS/infDPS/IBSCBS/indDest                                                inteiro
+destinatario_documento              DPS/infDPS/dest/CNPJ|DPS/infDPS/dest/CPF|DPS/infDPS/dest/NIF|DPS/infDPS/IBSCBS/dest/CNPJ|DPS/infDPS/IBSCBS/dest/CPF|DPS/infDPS/IBSCBS/dest/NIF texto
+destinatario_nome                   DPS/infDPS/dest/xNome|DPS/infDPS/IBSCBS/dest/xNome                                          texto
 cst_ibs_cbs                         DPS/infDPS/IBSCBS/valores/trib/gIBSCBS/CST|DPS/infDPS/IBSCBS/valores/trib/CST               texto
 classificacao_ibs_cbs               DPS/infDPS/IBSCBS/valores/trib/gIBSCBS/cClassTrib|DPS/infDPS/IBSCBS/valores/trib/cClassTrib texto
 incidencia_ibs_cbs_codigo_municipio IBSCBS/cLocalidadeIncid                                                                     texto
